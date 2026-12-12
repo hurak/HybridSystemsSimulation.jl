@@ -59,11 +59,12 @@ plot!(p2; labels...)                                    # After the runs (their 
 
 # For comparison, the two extreme ways to resolve the nondeterminism: transitions taken as soon as enabled, and as late
 # as possible (only when the state is about to leave the invariant).
-p3 = plot(; title="Earliest (solid) vs. latest (dashdot)")
-plot!(p3, simulate(Hnd, 2, [22.0], 30.0; transition_timing=Earliest()); lw=2)
-plot!(p3, simulate(Hnd, 2, [22.0], 30.0; transition_timing=Latest()); lw=2, ls=:dashdot, label="")
+p3 = plot(simulate(Hnd, 2, [22.0], 30.0; transition_timing=Earliest()); lw=2, title="Earliest")
 hline!(p3, [16, 17, 19, 20]; color=:black, ls=:dot, label="")
 plot!(p3; labels...)
+p4 = plot(simulate(Hnd, 2, [22.0], 30.0; transition_timing=Latest()); lw=2, title="Latest")
+hline!(p4, [16, 17, 19, 20]; color=:black, ls=:dot, label="")
+plot!(p4; labels...)
 
-fig = plot(p1, p2, p3; layout=(3, 1), size=(600, 800))
+fig = plot(p1, p2, p3, p4; layout=(4, 1), size=(600, 1050))
 isinteractive() ? display(fig) : savefig(fig, joinpath(@__DIR__, "thermostat.png"))

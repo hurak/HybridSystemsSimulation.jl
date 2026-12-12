@@ -120,11 +120,15 @@ plot!(p; xlabel="Time (s)", ylabel="Temperature (°C)")  # After the runs (their
 Alternatively, the overlapping of the guard and the invariant can be resolved deterministically. With [`Earliest`](@ref) (the default), a transition is taken as soon as it is enabled (this is how the Stateflow simulator works too); with [`Latest`](@ref), only when the state is about to leave the invariant. For the current thermostat automaton, the former keeps the temperature between the thresholds of the guards (17 and 19 °C), the latter between the boundaries of the invariants (16 and 20 °C):
 
 ```@example thermostat
-p = plot()
-plot!(p, simulate(Hnd, 2, [22.0], 30.0; transition_timing=Earliest()); lw=2)
-plot!(p, simulate(Hnd, 2, [22.0], 30.0; transition_timing=Latest()); lw=2, ls=:dashdot, label="")
+p = plot(simulate(Hnd, 2, [22.0], 30.0; transition_timing=Earliest()); lw=2)
 hline!(p, [16, 17, 19, 20]; color=:black, ls=:dot, label="")
-plot!(p; xlabel="Time (s)", ylabel="Temperature (°C)", title="Earliest (solid) vs. latest (dash-dotted)")
+plot!(p; xlabel="Time (s)", ylabel="Temperature (°C)", title="Earliest")
+```
+
+```@example thermostat
+p = plot(simulate(Hnd, 2, [22.0], 30.0; transition_timing=Latest()); lw=2)
+hline!(p, [16, 17, 19, 20]; color=:black, ls=:dot, label="")
+plot!(p; xlabel="Time (s)", ylabel="Temperature (°C)", title="Latest")
 ```
 
 The complete code is also available as the script [`examples/thermostat.jl`](https://github.com/hurak/HybridSystemsSimulation.jl/blob/main/examples/thermostat.jl).
