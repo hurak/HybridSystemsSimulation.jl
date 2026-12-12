@@ -117,7 +117,7 @@ hline!(p, [16, 17, 19, 20]; color=:black, ls=:dot, label="")
 plot!(p; xlabel="Time (s)", ylabel="Temperature (°C)")  # After the runs (their recipes set default axis labels)
 ```
 
-Alternatively, the nondeterminism can be resolved deterministically. With [`Earliest`](@ref) (the default), a transition is taken as soon as it is enabled (this is how the Stateflow simulator works too); with [`Latest`](@ref), only when the state is about to leave the invariant. For the nondeterministic thermostat, the former keeps the temperature between the thresholds of the guards (17 and 19 °C), the latter between the boundaries of the invariants (16 and 20 °C):
+Alternatively, the overlapping of the guard and the invariant can be resolved deterministically. With [`Earliest`](@ref) (the default), a transition is taken as soon as it is enabled (this is how the Stateflow simulator works too); with [`Latest`](@ref), only when the state is about to leave the invariant. For the current thermostat automaton, the former keeps the temperature between the thresholds of the guards (17 and 19 °C), the latter between the boundaries of the invariants (16 and 20 °C):
 
 ```@example thermostat
 p = plot()
