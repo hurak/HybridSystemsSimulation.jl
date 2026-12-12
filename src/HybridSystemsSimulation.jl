@@ -9,10 +9,12 @@ using LinearAlgebra
 using Random
 using RecipesBase
 
-# Exports are added as the corresponding functionality is implemented:
-# export simulate
-# export AbstractTransitionTiming, Earliest, Latest, RandomTime
-# export AbstractTransitionChoice, FirstTransition, RandomTransition
+export simulate
+export AbstractTransitionTiming, Earliest, Latest, RandomTime
+export AbstractTransitionChoice, FirstTransition, RandomTransition
+
+export HybridSolution, Segment, Jump, Termination
+export segments, jumps, termination, visited_modes, jump_times, final_mode, final_state, tspan, times, state_values
 
 include("semantics.jl")
 include("sets.jl")

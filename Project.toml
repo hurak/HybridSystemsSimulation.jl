@@ -25,7 +25,14 @@ SciMLBase = "3.59.0"
 julia = "1.13"
 
 [extras]
+HybridSystems = "2207ec0c-686c-5054-b4d2-543502888820"
+LazySets = "b4f0291d-fe17-52bc-9479-3d1a343d9043"
+MathematicalSystems = "d14a8603-c872-5ed3-9ece-53e0e82e39da"
+OrdinaryDiffEqTsit5 = "b1df2697-797e-41e3-8120-5422d3b24e4a"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
+SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test"]
+test = ["HybridSystems", "LazySets", "MathematicalSystems", "OrdinaryDiffEqTsit5", "Random", "RecipesBase", "SciMLBase", "Test"]
