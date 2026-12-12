@@ -12,3 +12,7 @@ Documentation for [HybridSystemsSimulation](https://github.com/hurak/HybridSyste
 ```@autodocs
 Modules = [HybridSystemsSimulation]
 ```
+
+```@docs
+Termination
+```
