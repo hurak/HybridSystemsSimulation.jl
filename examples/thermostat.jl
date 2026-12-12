@@ -30,7 +30,7 @@ function thermostat_automaton(; T_on_max=20.0, T_off_min=16.0, T_guard_on2off=20
     return HybridSystem(automaton, modes, [on2off, off2on], [AutonomousSwitching()])
 end
 
-labels = (xguide="Time (s)", yguide="Temperature (°C)")
+labels = (xlabel="Time (s)", ylabel="Temperature (°C)")
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Deterministic thermostat (guards complementary to the invariants): a single execution

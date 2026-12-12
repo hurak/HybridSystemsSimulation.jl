@@ -1,6 +1,8 @@
 using HybridSystemsSimulation
 using Documenter
 
+ENV["GKSwstype"] = "100"        # Plots.jl (GR) without a display, e.g. on CI.
+
 DocMeta.setdocmeta!(HybridSystemsSimulation, :DocTestSetup, :(using HybridSystemsSimulation); recursive=true)
 
 makedocs(;
@@ -14,6 +16,12 @@ makedocs(;
     ),
     pages=[
         "Home" => "index.md",
+        "Getting started" => "getting_started.md",
+        "Examples" => [
+            "Thermostat" => "examples/thermostat.md",
+            "Bouncing ball" => "examples/bouncing_ball.md",
+        ],
+        "Reference" => "reference.md",
     ],
 )
 

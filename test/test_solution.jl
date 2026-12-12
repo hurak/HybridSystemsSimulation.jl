@@ -38,4 +38,6 @@ using Test
     @test_throws ArgumentError HybridSolution(segs, Jump{Float64, Symbol, Int, Vector{Float64}}[], Termination.FinalTime)
     @test occursin("2 segment(s), 1 jump(s)", sprint(show, MIME"text/plain"(), sol))
     @test occursin("2 segment(s), 1 jump(s)", sprint(show, sol))                   # also in print/println
+    @test sprint(show, js[1]) == "Jump at t = 1.0 from the mode 1 to the mode 2: $(x1) → $(x1 .+ 1)"
+    @test sprint(show, segs[1]) == "Segment in the mode 1 on [0.0, 1.0]"
 end

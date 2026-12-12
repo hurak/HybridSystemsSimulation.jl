@@ -1,0 +1,123 @@
+```@meta
+CurrentModule = HybridSystemsSimulation
+```
+
+# Getting started
+
+## Installation
+
+The package is not yet registered. Install it from GitHub, together with the packages needed to define hybrid automata (and Plots.jl for plotting):
+
+```julia
+using Pkg
+Pkg.add(url="https://github.com/hurak/HybridSystemsSimulation.jl")
+Pkg.add(["HybridSystems", "MathematicalSystems", "LazySets", "Plots"])
+```
+
+## Defining a hybrid automaton
+
+A hybrid automaton is defined as a `HybridSystem` from [HybridSystems.jl](https://github.com/blegat/HybridSystems.jl), which consists of
+
+- an **automaton** – the graph of the modes (discrete states, locations) and the transitions between them. For a `GraphAutomaton`, the modes are numbered `1, 2, …`, and each transition is added by `add_transition!(automaton, source, target, label)`. The labels are integers; they are used as priorities by [`FirstTransition`](@ref);
+- the **modes** – one continuous-time system from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) per mode. Its dynamics gives the flow `ẋ = f_q(x)` within the mode, and its state constraint set the **invariant** of the mode. Supported are linear (`ẋ = Ax`), affine (`ẋ = Ax + c`) and black-box (`ẋ = f(x)`) systems, with or without state constraints (an unconstrained system has the whole state space as its invariant). The invariants must be polyhedral;
+- the **reset maps** – one map from MathematicalSystems.jl per transition (in the order in which the transitions were added). The map gives the state after the jump, `x⁺ = r(x)`, and its state constraint set the **guard** of the transition. Guards can be any sets from [LazySets.jl](https://github.com/JuliaReach/LazySets.jl), not only polyhedral ones; an unconstrained map (such as `IdentityMap`) has a guard that always holds;
+- the switchings – `AutonomousSwitching()` for the autonomous automata considered here.
+
+For example, a thermostat with the modes `on` (heating) and `off` (cooling) keeping the temperature between 16 and 20 °C (see the [Thermostat](@ref) example for more):
+
+```@example getting_started
+using HybridSystemsSimulation
+using HybridSystems, MathematicalSystems, LazySets
+
+automaton = GraphAutomaton(2)                           # Modes: 1 = on, 2 = off
+add_transition!(automaton, 1, 2, 1)                     # Transition 1: on -> off
+add_transition!(automaton, 2, 1, 2)                     # Transition 2: off -> on
+
+# Flows and invariants. A halfspace {x | a'x ≤ b} is given as HalfSpace(a, b).
+mode_on = @system(x' = -0.1*x + 5.0, x ∈ HalfSpace([1.0], 20.0), dim=1)    # x ≤ 20
+mode_off = @system(x' = -0.1*x, x ∈ HalfSpace([-1.0], -16.0), dim=1)       # x ≥ 16
+
+# Guards (and identity reset maps)
+on2off = ConstrainedIdentityMap(1, HalfSpace([-1.0], -20.0))               # x ≥ 20
+off2on = ConstrainedIdentityMap(1, HalfSpace([1.0], 16.0))                 # x ≤ 16
+
+H = HybridSystem(automaton, [mode_on, mode_off], [on2off, off2on], [AutonomousSwitching()])
+nothing # hide
+```
+
+## Simulating
+
+[`simulate`](@ref) computes a single execution from an initial mode and an initial continuous state on a given time interval (a number `tf` stands for `(0, tf)`):
+
+```@example getting_started
+sol = simulate(H, 2, [22.0], 30.0)                      # From the mode 2 (off) at 22 °C, for 30 s
+```
+
+## Working with the solution
+
+The result is a [`HybridSolution`](@ref). It can be evaluated at any time `t`; at the time of a jump, the state after the jump is returned. At the hybrid time `(t, j)`, that is, at the time `t` after exactly `j` jumps, the state before and after a jump can be distinguished:
+
+```@example getting_started
+sol(10.0), sol(first(jump_times(sol)), 0), sol(first(jump_times(sol)), 1)
+```
+
+Further information is available through accessor functions:
+
+```@example getting_started
+visited_modes(sol)
+```
+
+```@example getting_started
+jump_times(sol)
+```
+
+```@example getting_started
+final_mode(sol), final_state(sol), termination(sol)
+```
+
+The individual [`Segment`](@ref)s (one per visited mode) and [`Jump`](@ref)s are available by [`segments`](@ref) and [`jumps`](@ref). Each jump records the time, the transition, the modes before and after it, and the states before and after the reset:
+
+```@example getting_started
+first(jumps(sol))
+```
+
+The simulation stops at the final time, or earlier if it is blocked (the state is about to leave the invariant, but no transition is enabled) or after the maximum number of jumps `maxjumps` (which may indicate Zeno behavior, see the [Bouncing ball](@ref) example). The reason is given by [`termination`](@ref) (see [`Termination`](@ref)); in the latter two cases, a warning is also issued (unless `verbose=false`).
+
+## Resolving the nondeterminism
+
+The invariant of a mode tells how long the automaton *can* stay in the mode, the guard of a transition when the transition *can* be taken. If the guards are complementary to the invariants (as in the thermostat above), the automaton is deterministic: a transition is enabled exactly when the state is about to leave the invariant. If they overlap, a transition can be taken at various times, and several transitions can be enabled at the same time. Two keyword arguments of [`simulate`](@ref) decide what happens then:
+
+| Keyword argument | Decides | Options |
+|:-- |:-- |:-- |
+| `transition_timing` | when to take a transition | [`Earliest()`](@ref Earliest) (default): as soon as one is enabled (eager or urgent semantics, as in Stateflow); [`Latest()`](@ref Latest): as late as possible, when the state is about to leave the invariant (lazy semantics); [`RandomTime(rng)`](@ref RandomTime): at a random time when one is enabled |
+| `transition_choice` | which transition, if several are enabled | [`FirstTransition()`](@ref FirstTransition) (default): the one with the lowest label; [`RandomTransition(rng)`](@ref RandomTransition): a random one |
+
+With the defaults, simulations are deterministic. With `RandomTime` and `RandomTransition`, passing a random number generator with a seed (such as `Xoshiro(1234)` from the Random standard library) makes them reproducible. The [Thermostat](@ref) example compares the options.
+
+## Plotting
+
+With [Plots.jl](https://github.com/JuliaPlots/Plots.jl) loaded, a solution can be plotted by `plot` (and added to an existing plot by `plot!`). The segments are colored by the mode, the jumps are shown as dashed gray lines:
+
+```@example getting_started
+using Plots
+plot(sol; lw=2, xlabel="Time (s)", ylabel="Temperature (°C)")
+```
+
+For states with several components, `idxs` selects the components to plot against time (`idxs=[1, 3]`), or two components for a phase portrait (`idxs=(1, 2)`); see the [Bouncing ball](@ref) example and the section Plotting in the documentation of [`HybridSolution`](@ref).
+
+## Solver options
+
+The flows within the modes are computed by an ODE solver for [SciMLBase.jl](https://github.com/SciML/SciMLBase.jl), by default `Tsit5()` with the tolerances `abstol=1e-10` and `reltol=1e-10`. Another solver can be passed as `alg` (for example, `Rodas5P()` from OrdinaryDiffEq.jl for stiff dynamics), and any other keyword arguments of [`simulate`](@ref) are passed to the solver.
+
+## How the simulation works
+
+Starting in the initial mode with the initial continuous state, [`simulate`](@ref) repeats the following steps:
+
+1. **Check** that the state lies in the invariant of the current mode.
+2. **Flow:** integrate the dynamics of the mode until the state is about to leave the invariant, or until the final time. Leaving the invariant is detected as a zero crossing of a constraint of the (polyhedral) invariant by the event detection of the ODE solver.
+3. **Find the enabling windows:** the time intervals during which the guard of some outgoing transition holds. The membership of the state in the guards is tested at the time steps of the solver (and several points in between, evaluated by the interpolation provided by the solver); the times at which the membership changes are then located by bisection.
+4. **When:** decide the time of the transition from the enabling windows according to `transition_timing`, or stay in the mode until the end of the flow. If the state is forced to leave the invariant and no transition is enabled, the simulation is blocked.
+5. **Which:** out of the transitions enabled at that time, choose one according to `transition_choice`.
+6. **Jump:** apply the reset map of the transition to the state, and continue from step 1 in the target mode.
+
+No transition is taken at the final time itself. The membership in the invariants and guards is tested with the tolerance `tol=1e-8` (a polyhedral set is considered to contain also states that violate its constraints by at most `tol`), to accommodate numerical errors at the boundaries. As a consequence, the invariants and guards are effectively closed sets, even if the model is formulated with strict inequalities. Enabling windows shorter than the spacing of the sample times (`interp_points=10` points per step of the solver) can be missed, as in any event detection based on sampling.

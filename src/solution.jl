@@ -58,6 +58,9 @@ The states at the time instants given by [`times`](@ref).
 """
 state_values(segment::Segment) = segment.sol.(times(segment))
 
+Base.show(io::IO, segment::Segment) =
+    print(io, "Segment in the mode $(segment.mode) on [$(segment.tspan[1]), $(segment.tspan[2])]")
+
 """
     Jump
 
@@ -77,6 +80,10 @@ struct Jump{T, R, Q, X}
     state_before::X
     state_after::X
 end
+
+Base.show(io::IO, jump::Jump) =
+    print(io, "Jump at t = $(jump.time) from the mode $(jump.source) to the mode $(jump.target): ",
+          "$(jump.state_before) → $(jump.state_after)")
 
 """
     HybridSolution
@@ -106,7 +113,7 @@ gray lines connecting the states before and after the jump. Further executions c
 - `plotdensity=1000`: the (approximate) number of points used to plot the whole execution (in addition to the time
   steps of the solver), evaluated by the interpolation provided by the solver.
 
-All the other attributes of Plots.jl (e.g. `linewidth`, `xguide`, `label`) can be used too.
+All the other attributes of Plots.jl (e.g. `linewidth`, `xlabel`, `label`) can be used too.
 """
 struct HybridSolution{SG <: Segment, J <: Jump}
     segments::Vector{SG}

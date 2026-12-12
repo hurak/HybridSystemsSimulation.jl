@@ -2,17 +2,23 @@
 CurrentModule = HybridSystemsSimulation
 ```
 
-# HybridSystemsSimulation
+# HybridSystemsSimulation.jl
 
-Documentation for [HybridSystemsSimulation](https://github.com/hurak/HybridSystemsSimulation.jl).
+HybridSystemsSimulation.jl simulates individual executions (runs) of hybrid automata defined using [HybridSystems.jl](https://github.com/blegat/HybridSystems.jl). Given an initial mode (discrete state) and an initial continuous state, it computes the response of the automaton: the continuous evolution within the modes interleaved with the jumps (discrete transitions) between them.
 
-```@index
-```
+HybridSystems.jl provides the data structures for hybrid automata (with the dynamics in the modes and the reset maps given by [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) and the invariant and guard sets by [LazySets.jl](https://github.com/JuliaReach/LazySets.jl)), but no simulation. This package adds it.
 
-```@autodocs
-Modules = [HybridSystemsSimulation]
-```
+## Features
 
-```@docs
-Termination
-```
+- **Simulation of single executions** from a given initial mode and continuous state by [`simulate`](@ref), with the result in the form of a [`HybridSolution`](@ref): the segments of continuous evolution and the jumps between them, which can be evaluated at any time `t` or hybrid time `(t, j)`.
+- **Explicit resolution of nondeterminism.** If the invariant and guard sets overlap, the automaton can take a transition at various times, and possibly choose between several transitions. You decide when ([`Earliest`](@ref), [`Latest`](@ref), [`RandomTime`](@ref)) and which ([`FirstTransition`](@ref), [`RandomTransition`](@ref)).
+- **Accurate switching times.** The times at which the state leaves an invariant are found by event detection of the ODE solver, the times at which the guards hold by bisection on the interpolated solution; there is no fixed time step to choose.
+- **Any ODE solver** for [SciMLBase.jl](https://github.com/SciML/SciMLBase.jl) (from [OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) and other packages) can be used; `Tsit5` is the default.
+- **Detection of blocking and Zeno behavior**, reported as the reason of [`Termination`](@ref).
+- **Plotting** with [Plots.jl](https://github.com/JuliaPlots/Plots.jl): time plots colored by mode, phase portraits, jumps.
+
+## Where to go next
+
+- [Getting started](@ref) – how to define a hybrid automaton, simulate it, and work with the results.
+- Examples – the [Thermostat](@ref) (deterministic and nondeterministic) and the [Bouncing ball](@ref) (resets, Zeno behavior).
+- [Reference](@ref) – the documentation of all functions and types.
