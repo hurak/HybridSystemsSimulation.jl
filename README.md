@@ -1,2 +1,52 @@
 # HybridSystemsSimulation.jl
-Simulation functions for HybridSystems.jl.
+
+[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://hurak.github.io/HybridSystemsSimulation.jl/dev/)
+[![Build Status](https://github.com/hurak/HybridSystemsSimulation.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/hurak/HybridSystemsSimulation.jl/actions/workflows/CI.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/hurak/HybridSystemsSimulation.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/hurak/HybridSystemsSimulation.jl)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Simulation of individual executions (runs) of hybrid automata defined using [HybridSystems.jl](https://github.com/blegat/HybridSystems.jl).
+
+HybridSystems.jl provides the data structures for hybrid automata, with the dynamics and reset maps from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) and the invariant and guard sets from [LazySets.jl](https://github.com/JuliaReach/LazySets.jl). This package adds the simulation: from a given initial mode and continuous state, it computes the continuous evolution within the modes interleaved with the jumps between them.
+
+## Features
+
+- Accurate switching times: leaving an invariant is found by the event detection of the ODE solver, the times at which the guards hold by bisection on the interpolated solution (no fixed time step).
+- Explicit resolution of nondeterminism (overlapping invariants and guards): when to take a transition (`Earliest`, `Latest`, `RandomTime`) and which one (`FirstTransition`, `RandomTransition`).
+- Any ODE solver for SciMLBase.jl (`Tsit5` by default).
+- Detection of blocking and Zeno behavior.
+- Plot recipes for Plots.jl: time plots colored by mode, phase portraits, jumps.
+
+## Installation
+
+The package is not yet registered:
+
+```julia
+using Pkg
+Pkg.add(url="https://github.com/hurak/HybridSystemsSimulation.jl")
+```
+
+## Example
+
+A thermostat keeping the temperature between 16 and 20 °C:
+
+```julia
+using HybridSystemsSimulation
+using HybridSystems, MathematicalSystems, LazySets, Plots
+
+automaton = GraphAutomaton(2)                           # Modes: 1 = on, 2 = off
+add_transition!(automaton, 1, 2, 1)                     # on -> off
+add_transition!(automaton, 2, 1, 2)                     # off -> on
+
+mode_on = @system(x' = -0.1*x + 5.0, x ∈ HalfSpace([1.0], 20.0), dim=1)    # invariant x ≤ 20
+mode_off = @system(x' = -0.1*x, x ∈ HalfSpace([-1.0], -16.0), dim=1)       # invariant x ≥ 16
+on2off = ConstrainedIdentityMap(1, HalfSpace([-1.0], -20.0))               # guard x ≥ 20
+off2on = ConstrainedIdentityMap(1, HalfSpace([1.0], 16.0))                 # guard x ≤ 16
+H = HybridSystem(automaton, [mode_on, mode_off], [on2off, off2on], [AutonomousSwitching()])
+
+sol = simulate(H, 2, [22.0], 30.0)      # From the mode off at 22 °C, for 30 s
+jump_times(sol)
+plot(sol; xlabel="Time (s)", ylabel="Temperature (°C)")
+```
+
+More in the [documentation](https://hurak.github.io/HybridSystemsSimulation.jl/dev/), including the [examples](examples/) of a thermostat (also a nondeterministic one) and a bouncing ball.
