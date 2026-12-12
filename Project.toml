@@ -1,0 +1,13 @@
+name = "HybridSystemsSimulation"
+uuid = "12a46da6-0884-4e51-bf49-f2eb96bd2df1"
+authors = ["Zdeněk Hurák <hurak@fel.cvut.cz>"]
+version = "1.0.0-DEV"
+
+[compat]
+julia = "1.13"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
