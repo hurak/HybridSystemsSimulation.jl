@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="docs/src/assets/logo.svg" alt="HybridSystemsSimulation.jl logo" width="300">
+</p>
+
 # HybridSystemsSimulation.jl
 
 [![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://hurak.github.io/HybridSystemsSimulation.jl/dev/)
