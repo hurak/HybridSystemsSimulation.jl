@@ -1,5 +1,6 @@
 # The rimless wheel rolling down a slope: a hybrid automaton with a single mode, whose state is extended by the index s of
-# the spoke touching the ground. The dynamics and the reset map are nonlinear (black-box) here.
+# the spoke touching the ground. The dynamics and the reset map are nonlinear here, given by the systems and maps that
+# MathematicalSystems.jl calls (a bit confusingly) black-box.
 #
 # Run from the root of the package:
 #     julia --project=examples -e 'using Pkg; Pkg.instantiate()'     # once

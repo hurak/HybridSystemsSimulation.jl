@@ -29,7 +29,7 @@ The reset map then increments the index modulo 6, ``s^+ = (s+1) \,\%\, 6``, whil
 
 ## Implementation
 
-The dynamics and the reset map are nonlinear, hence they are given by a black-box system and a black-box map from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl), with the state ``\bm x = (\theta, \omega, s)``:
+The dynamics and the reset map are nonlinear, hence they are given by a nonlinear system and a nonlinear map – called (a bit confusingly) black-box in [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl), although their structure is fully known – with the state ``\bm x = (\theta, \omega, s)``:
 
 ```@example rimless_wheel
 using HybridSystemsSimulation

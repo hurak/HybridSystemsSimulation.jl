@@ -51,7 +51,7 @@ using Test
         @test sol.u[end] ≈ [0.5, cos(asin(0.5))] atol = 1e-6
     end
 
-    @testset "Black-box system and solver options" begin
+    @testset "Nonlinear (black-box) system and solver options" begin
         sys = ConstrainedBlackBoxContinuousSystem(x -> [1.0], 1, HalfSpace([1.0], 1.0))   # x' = 1, x ≤ 1
         sol, forced = flow(sys, [0.0], (0.0, 5.0); alg=Tsit5(), kw...)
         @test forced
