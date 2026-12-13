@@ -20,5 +20,5 @@ HybridSystems.jl provides the data structures for hybrid automata (with the dyna
 ## Where to go next
 
 - [Getting started](@ref) – how to define a hybrid automaton, simulate it, and work with the results.
-- Examples – the [Thermostat](@ref) (deterministic and nondeterministic), the [Bouncing ball](@ref) (resets, Zeno behavior), and the [Rimless wheel](@ref) (nonlinear dynamics and reset, a state extended by a discrete variable).
+- Examples – the [Thermostat](@ref) (deterministic and nondeterministic), the [Bouncing ball](@ref) (resets, Zeno behavior), the [Rimless wheel](@ref) (nonlinear dynamics and reset, a state extended by a discrete variable), and two examples on stability: [Switching between stable modes](@ref) (unstable) and [Switching between unstable modes](@ref) (stable).
 - [Reference](@ref) – the documentation of all functions and types.

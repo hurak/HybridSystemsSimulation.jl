@@ -21,6 +21,8 @@ makedocs(;
             "Thermostat" => "examples/thermostat.md",
             "Bouncing ball" => "examples/bouncing_ball.md",
             "Rimless wheel" => "examples/rimless_wheel.md",
+            "Switching between stable modes" => "examples/switching_stable_modes.md",
+            "Switching between unstable modes" => "examples/switching_unstable_modes.md",
         ],
         "Reference" => "reference.md",
     ],
