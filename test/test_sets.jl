@@ -24,6 +24,13 @@ using Test
     @test isinside([20.0 + 1e-10], X)                     # tolerated numerical error at the boundary
     @test !isinside([20.0 + 1e-6], X)
     @test !isinside([20.0 + 1e-10], X; tol=0.0)
+    # The tolerance is relative for large states (tol⋅‖x‖) and absolute for small ones; scaling a halfspace changes nothing.
+    @test isinside([1e6 + 1e-3], HalfSpace([1.0], 1e6))
+    @test !isinside([1e6 + 1e-1], HalfSpace([1.0], 1e6))
+    @test isinside([1e6 + 1e-3], HalfSpace([1e3], 1e9))
+    @test !isinside([1e-6], HalfSpace([1.0], 0.0))
+    @test isinside([1e-9], HalfSpace([1e3], 0.0))
+    @test isinside([1e6, 1e-3], HalfSpace([0.0, 1.0], 0.0))   # relative to the whole state, not to the component
     @test isinside([1e6], Universe(1))
     @test isinside([0.5, 0.0], Ball2([0.0, 0.0], 1.0))    # non-polyhedral set: exact membership
     @test !isinside([1.5, 0.0], Ball2([0.0, 0.0], 1.0))

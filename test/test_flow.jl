@@ -11,7 +11,7 @@ using Test
         sol, forced = flow(heating, [18.0], (0.0, 30.0); kw...)
         @test forced
         @test sol.t[end] ≈ 10 * log(32 / 30) atol = 1e-6            # x(t) = 50 - 32 exp(-0.1t) reaches 20
-        @test sol.u[end][1] ≈ 20.0 atol = 1e-7
+        @test sol.u[end][1] ≈ 20.0 atol = 5e-7                     # outside by at most tol⋅|x| = 2e-7
         @test isinside(sol.u[end], HalfSpace([1.0], 20.0))          # still inside up to the tolerance
     end
 

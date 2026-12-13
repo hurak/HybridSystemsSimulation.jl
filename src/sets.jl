@@ -21,11 +21,21 @@ guard_set(H, transition) = guard_set(resetmap(H, transition))
 guard_set(map::AbstractMap) = hasmethod(stateset, Tuple{typeof(map)}) ? stateset(map) : Universe(statedim(map))
 
 """
+    allowance(tol, x)
+
+The distance by which the state `x` may lie outside a polyhedral set (beyond one of its bounding hyperplanes) and still
+be considered inside: `tol⋅max(1, ‖x‖)`, that is, the tolerance `tol` is absolute for states smaller than 1 and relative
+to the magnitude of the state for larger ones. A constraint `aᵀx ≤ b` is then satisfied if `aᵀx - b ≤ ‖a‖⋅allowance`.
+"""
+allowance(tol, x) = tol * max(1, norm(x))
+
+"""
     isinside(x, X; tol=1e-8)
 
-Test whether the state `x` lies in the set `X`. For polyhedral sets, a violation of the constraints by at most `tol` is
-tolerated (to accept states at the boundary affected by numerical errors). Other sets are tested by `∈` from
-LazySets.jl (which applies its own default tolerance).
+Test whether the state `x` lies in the set `X`. For polyhedral sets, a state outside the set at the distance at most
+`tol⋅max(1, ‖x‖)` from any of its bounding hyperplanes is accepted too (see [`allowance`](@ref)), to accommodate
+numerical errors at the boundary. Other sets are tested by `∈` from LazySets.jl (which applies its own default
+tolerance).
 """
 isinside(x, X; tol=1e-8) = membership(X; tol)(x)
 
@@ -38,7 +48,11 @@ membership tests (e.g. along a trajectory) cheaper.
 function membership(X; tol=1e-8)
     ispolyhedral(X) || return x -> x ∈ X
     hs = constraints_list(X)
-    return x -> all(dot(h.a, x) <= h.b + tol for h in hs)
+    norms = [norm(h.a) for h in hs]
+    return function (x)
+        δ = allowance(tol, x)
+        return all(dot(h.a, x) <= h.b + na * δ for (h, na) in zip(hs, norms))
+    end
 end
 
 """

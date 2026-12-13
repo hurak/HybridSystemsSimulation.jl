@@ -35,7 +35,7 @@ end
         H = hybrid_system([heating, cooling], [(1, 2, HalfSpace([-1.0], -19.0)), (2, 1, HalfSpace([1.0], 17.0))])
         windows = enabling_windows(H, 1, sol, tspan)
         @test length(windows) == 1
-        @test windows[1][1] ≈ time_to(19.0) atol = 1e-8           # exact, not up to some grid step
+        @test windows[1][1] ≈ time_to(19.0) atol = 1e-7           # exact (up to tol⋅|x| / |x'|), not up to a grid step
         @test windows[1][2] == tspan[2]
 
         # The guard is not reached before the final time (x(0.2) ≈ 18.63).
@@ -72,8 +72,8 @@ end
         sol, _ = flow(motion, [0.0], (0.0, 5.0); kw...)
         windows = enabling_windows(H, 1, sol, (0.0, 5.0))
         @test length(windows) == 2
-        @test collect(windows[1]) ≈ [1.0, 3.0] atol = 2e-8       # boundaries within the tolerance tol = 1e-8
-        @test collect(windows[2]) ≈ [4.0, 5.0] atol = 2e-8
+        @test collect(windows[1]) ≈ [1.0, 3.0] atol = 5e-8       # boundaries within the tolerance tol⋅max(1, |x|)
+        @test collect(windows[2]) ≈ [4.0, 5.0] atol = 5e-8
 
         to(targets...) = [tr for tr in out_transitions(H, 1) if target(H, tr) in targets]
         @test enabled_transitions(H, 1, [1.7]) == to(2, 3)

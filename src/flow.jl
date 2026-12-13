@@ -10,10 +10,11 @@ Integrate the dynamics of the mode given by the system `sys` from the state `x0`
 Returns `(sol, forced)`, where `sol` is the solution returned by the solver (SciMLBase.jl), and `forced` tells whether
 the integration stopped because the state was leaving the invariant (as opposed to reaching `t_final`).
 
-The invariant must be polyhedral. Leaving it is detected as a zero crossing of `b - aᵀx + tol` for any of its
-halfspaces `aᵀx ≤ b`, that is, when the state is outside by `tol`. Hence the state at the end is still inside the
-invariant up to the tolerance `tol` used by [`isinside`](@ref), and a state starting at the boundary (or outside by less
-than `tol`) and moving out is detected too.
+The invariant must be polyhedral. Leaving it is detected as a zero crossing of `b - aᵀx + ‖a‖⋅tol⋅max(1, ‖x‖)` for
+any of its halfspaces `aᵀx ≤ b`, that is, when the state is outside at the distance `tol⋅max(1, ‖x‖)` (see
+[`allowance`](@ref)). Hence the state at the end is still inside the invariant up to the tolerance used by
+[`isinside`](@ref), and a state starting at the boundary (or outside by less than the tolerance) and moving out is
+detected too.
 
 Any ODE solver for SciMLBase.jl can be given as `alg`; `solver_kwargs` (e.g. `abstol`, `reltol`) are passed to `solve`.
 """
@@ -39,7 +40,8 @@ end
 # versions pass the index of the event, newer ones (e.g. 7.23) a vector with a nonzero entry (the crossing direction)
 # for each event that fired. Both are accepted; the direction is decided from the vector field in either case.
 function leaving_invariant_callback(hs, f, tol)
-    condition(out, x, _, _) = (margins!(out, hs, x); out .+= tol)
+    norms = [norm(h.a) for h in hs]
+    condition(out, x, _, _) = (margins!(out, hs, x); out .+= norms .* allowance(tol, x))
     moving_out(i, x) = dot(hs[i].a, f(x)) > 0
     affect!(integrator, i::Integer) = moving_out(i, integrator.u) && terminate!(integrator)
     function affect!(integrator, events::AbstractVector)

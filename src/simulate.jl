@@ -16,7 +16,9 @@ and `transition_choice`, which together resolve the nondeterminism of the automa
 - `transition_choice=FirstTransition()`: which transition to take if several are enabled
   (see [`AbstractTransitionChoice`](@ref)),
 - `maxjumps=1000`: the maximum number of jumps,
-- `tol=1e-8`: the tolerance of the membership in the invariants and guards,
+- `tol=1e-8`: the tolerance of the membership in the (polyhedral) invariants and guards: a state outside such a set at
+  the distance at most `tol⋅max(1, ‖x‖)` from its boundary is considered inside (absolute for small states, relative
+  for large ones),
 - `interp_points=10`: the number of sample points within each step of the ODE solver used to detect the times at which
   the transitions are enabled,
 - `verbose=true`: whether to warn if the simulation is blocked or reaches `maxjumps`,

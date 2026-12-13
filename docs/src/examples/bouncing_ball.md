@@ -41,7 +41,7 @@ f(\bm x) = \begin{bmatrix} x_2 \\ -g \end{bmatrix}, \quad \mathcal{I}(q) = \{\bm
 where ``\gamma`` is the coefficient of restitution (e.g., ``\gamma = 0.9``).
 
 !!! note "The invariant and the guard in the numerical model"
-    The invariant ``\mathcal I(q)`` above is not closed: the ball must leave the mode as soon as it touches the table while falling, without penetrating it. Numerically, sets are defined by nonstrict inequalities, hence the implementation below uses the closure ``x_1 \geq 0`` as the invariant, and the guard ``x_1 \leq 0 \land x_2 \leq 0``. Leaving the invariant is then detected when the ball penetrates the table by a tiny distance (the tolerance `tol`, ``10^{-8}`` by default), which is negligible.
+    The invariant ``\mathcal I(q)`` above is not closed: the ball must leave the mode as soon as it touches the table while falling, without penetrating it. Numerically, sets are defined by nonstrict inequalities, hence the implementation below uses the closure ``x_1 \geq 0`` as the invariant, and the guard ``x_1 \leq 0 \land x_2 \leq 0``. Leaving the invariant is then detected when the ball penetrates the table by a tiny distance (the tolerance `tol⋅max(1, ‖x‖)`, with `tol` ``10^{-8}`` by default), which is negligible.
 
     The condition on the velocity in the guard matters: right after the impact, the ball is still on the table (``x_1 = 0``), but with ``x_2 > 0`` the guard does not hold, so the ball takes off. With the guard ``x_1 \leq 0`` only, the transition would remain enabled after the impact, and the ball would "bounce" again and again at the same time instant, with the velocity flipping its sign each time.
 

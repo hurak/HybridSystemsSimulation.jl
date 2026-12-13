@@ -105,9 +105,10 @@ heating_time(a, b) = 10 * log((50 - a) / (50 - b))
     end
 
     @testset "Large states: no false blocking" begin
-        # Switching between two stable modes, with the state spiralling out (|x| ≈ 2e4 at t = 0.6). The guards are
+        # Switching between two stable modes, with the state spiralling out (|x| ≈ 6e15 at t = 2). The guards are
         # complementary to the invariants, so a transition must be enabled whenever the state leaves an invariant,
-        # even though the interpolated states differ from the saved ones by rounding errors larger than the tolerance.
+        # even though the interpolated states differ from the saved ones by rounding errors and the event location is
+        # only as precise as the time resolution allows (both far above an absolute tolerance for such large states).
         automaton = GraphAutomaton(2)
         add_transition!(automaton, 1, 2, 1)
         add_transition!(automaton, 2, 1, 2)
@@ -115,10 +116,10 @@ heating_time(a, b) = 10 * log((50 - a) / (50 - b))
                  ConstrainedLinearContinuousSystem([-1.0 10.0; -100.0 -1.0], HalfSpace([5.0, -1.0], 0.0))]
         resets = [ConstrainedIdentityMap(2, HalfSpace([0.2, 1.0], 0.0)), ConstrainedIdentityMap(2, HalfSpace([-5.0, 1.0], 0.0))]
         H = HybridSystem(automaton, modes, resets, [AutonomousSwitching()])
-        sol = simulate(H, 1, [1.0, 0.0], 0.7)
+        sol = simulate(H, 1, [1.0, 0.0], 2.0)
         @test termination(sol) == Termination.FinalTime
-        @test length(jumps(sol)) >= 12
-        @test norm(final_state(sol)) > 1e4
+        @test length(jumps(sol)) >= 38
+        @test norm(final_state(sol)) > 1e15
     end
 
     @testset "Arguments" begin

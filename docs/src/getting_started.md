@@ -120,4 +120,26 @@ Starting in the initial mode with the initial continuous state, [`simulate`](@re
 5. **Which:** out of the transitions enabled at that time, choose one according to `transition_choice`.
 6. **Jump:** apply the reset map of the transition to the state, and continue from step 1 in the target mode.
 
-No transition is taken at the final time itself. The membership in the invariants and guards is tested with the tolerance `tol=1e-8` (a polyhedral set is considered to contain also states that violate its constraints by at most `tol`), to accommodate numerical errors at the boundaries. As a consequence, the invariants and guards are effectively closed sets, even if the model is formulated with strict inequalities. Enabling windows shorter than the spacing of the sample times (`interp_points=10` points per step of the solver) can be missed, as in any event detection based on sampling.
+No transition is taken at the final time itself. The membership of the state in the invariants and guards is tested with a small tolerance, see [Tolerances](@ref). Enabling windows shorter than the spacing of the sample times (`interp_points=10` points per step of the solver) can be missed, as in any event detection based on sampling.
+
+## Tolerances
+
+The simulation computes the states only approximately, and the boundaries of the invariants and guards are where it matters most. The flow is stopped by the event detection of the ODE solver only near the boundary of the invariant, slightly inside or slightly outside, and the guards of the outgoing transitions are then tested at that state. Typically, the guard of a transition is the complement of the invariant (as in the [Thermostat](@ref) example), so it contains the boundary of the invariant, but not the states slightly inside. Tested exactly, such a guard could fail at the state where the flow stopped, and the simulation would be blocked, although the model is not.
+
+Therefore, the membership in the invariants and guards is tested with the tolerance `tol` (a keyword argument of [`simulate`](@ref), `1e-8` by default). A polyhedral set is considered to contain also the states outside it at the distance at most
+
+```math
+\mathrm{tol}\cdot\max(1, \|x\|)
+```
+
+from (any of) its bounding hyperplanes. That is, a state ``x`` satisfies a constraint ``a^\top x \leq b`` if ``a^\top x - b \leq \mathrm{tol}\cdot\|a\|\cdot\max(1, \|x\|)``. The flow is stopped when the state leaves the invariant by this distance (not when it reaches the boundary). The state at the end of the flow is thus within the tolerance in the invariant, and since it is outside the invariant or at its boundary, it is also within the tolerance in a guard that is the complement of the invariant.
+
+Some consequences:
+
+- **Closed sets.** The invariants and guards are effectively closed (and slightly enlarged), even if the model is formulated with strict inequalities. For instance, in the [Bouncing ball](@ref) example the ball penetrates the table by a tiny distance before it bounces.
+- **Relative for large states.** The tolerance is absolute for states smaller than 1 and relative for larger ones. The numerical errors grow with the magnitude of the state, and so does the uncertainty of the time at which the boundary is crossed: an absolute tolerance would be too small for large states. In the [Switching between stable modes](@ref) example, the state grows to ``\|x\| \approx 4\cdot 10^{7}`` at ``t = 1``, and an absolute tolerance of ``10^{-8}`` would block the simulation falsely. With the relative tolerance, it runs to ``\|x\| \approx 10^{24}`` and beyond.
+- **Independent of the scaling of the constraints.** The tolerance is a distance in the state space, so the constraints ``x_1 \leq 1`` and ``1000x_1 \leq 1000`` are treated the same.
+- **Units.** The distance mixes the components of the state, so it is meaningful only if the components are of comparable magnitudes (or scaled to be).
+- **Non-polyhedral sets** (such as `Ball2` from LazySets.jl), which can only be used as guards, are tested by `∈` from LazySets.jl with its own default tolerance; `tol` does not apply to them.
+
+The tolerance `tol` is distinct from the tolerances `abstol` and `reltol` of the ODE solver (see [Solver options](@ref)), which control the accuracy of the flow itself. The solver tolerances should be tighter than `tol`, otherwise the errors of the flow, rather than `tol`, decide whether a state at the boundary is inside. With the default values (`abstol=1e-10`, `reltol=1e-10` and `tol=1e-8`), this is the case.
