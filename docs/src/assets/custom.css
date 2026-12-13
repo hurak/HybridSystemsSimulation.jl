@@ -1,0 +1,7 @@
+/* The figures (drawn in Ipe) have black lines on a transparent background, which is hardly legible in the dark
+   themes of Documenter. Give them a white background (with a small margin around the drawing) in all themes. */
+img[src*="figures/"] {
+    background-color: white;
+    padding: 0.5em;
+    border-radius: 4px;
+}

@@ -12,7 +12,7 @@ makedocs(;
     format=Documenter.HTML(;
         canonical="https://hurak.github.io/HybridSystemsSimulation.jl",
         edit_link="main",
-        assets=String[],
+        assets=["assets/custom.css"],
     ),
     pages=[
         "Home" => "index.md",
