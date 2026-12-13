@@ -38,7 +38,7 @@ The control logic of the thermostat is captured by the invariants ``\mathcal I``
 
 The guards are complementary to the invariants of the corresponding modes, which is a common choice to make the model deterministic. Finally, the temperature does not jump, hence the reset maps are identities, ``r(x) = x``.
 
-![Hybrid automaton for a thermostat](../figures/thermostat_automaton.png)
+![Hybrid automaton for a thermostat](../figures/thermostat_automaton.svg)
 
 !!! note "Strict and nonstrict inequalities"
     Numerically, the invariants are represented as closed sets (``x \geq 16`` and ``x \leq 20``), and the membership in them is tested with a small tolerance. With the guards complementary to the invariants, the transition is taken (up to the tolerance) exactly when the temperature reaches the threshold, as intended by the model with the strict inequalities.
@@ -98,7 +98,7 @@ The framework of hybrid automata also allows the invariants and the guards to ov
 \mathcal G(\text{off}, \text{on}) = \{x \mid x \leq 17\}, \quad \mathcal G(\text{on}, \text{off}) = \{x \mid x \geq 19\}.
 ```
 
-![Hybrid automaton for a thermostat with overlapping invariant and guard sets, which introduces nondeterminism into the model](../figures/thermostat_automaton_nondeterministic.png)
+![Hybrid automaton for a thermostat with overlapping invariant and guard sets, which introduces nondeterminism into the model](../figures/thermostat_automaton_nondeterministic.svg)
 
 This clearly introduces *nondeterminism* – the response of the system is not uniquely determined. Consider the case when the system is in the mode `off` and the temperature is 16.5 °C. The system can either stay in the mode `off` or switch to the mode `on`. It does not seem a good idea to *program* a thermostat in this way, but it may be useful to have this modelling choice in other situations to represent uncertainty.
 

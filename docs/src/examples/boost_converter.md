@@ -6,7 +6,7 @@ CurrentModule = HybridSystemsSimulation
 
 The enabling mechanism for a DC-DC converter is switching. Although the switching is realized with a semiconductor switch, for simplicity of the exposition we consider a manual switch in the figure below. Compared to the previous examples, the automaton has three modes, and two transitions leave one of them.
 
-![DC-DC boost converter](../figures/dc_dc_boost_converter_circuit.png)
+![DC-DC boost converter](../figures/dc_dc_boost_converter_circuit.svg)
 
 The switch introduces two modes of operation. But the (ideal) diode introduces a mode transition too. The state variables are the inductor current ``i_\mathrm{L}`` and the capacitor voltage ``v_\mathrm{C}``.
 
@@ -14,7 +14,7 @@ The switch introduces two modes of operation. But the (ideal) diode introduces a
 
 ### The switch closed (CLOSED)
 
-![DC-DC boost converter: the switch closed](../figures/dc_dc_boost_converter_mode_CLOSED.png)
+![DC-DC boost converter: the switch closed](../figures/dc_dc_boost_converter_mode_CLOSED.svg)
 
 ```math
 \begin{bmatrix}
@@ -40,7 +40,7 @@ v_0
 
 ### The switch open, continuous conduction mode (CCM)
 
-![DC-DC boost converter: continuous conduction mode (CCM)](../figures/dc_dc_boost_converter_mode_CCM.png)
+![DC-DC boost converter: continuous conduction mode (CCM)](../figures/dc_dc_boost_converter_mode_CCM.svg)
 
 ```math
 \begin{bmatrix}
@@ -68,7 +68,7 @@ v_0
 
 When the switch is open and the inductor current drops to zero, the diode blocks it from becoming negative, and the current stays zero. The capacitor discharges through the load:
 
-![DC-DC boost converter: discontinuous conduction mode (DCM)](../figures/dc_dc_boost_converter_mode_DCM.png)
+![DC-DC boost converter: discontinuous conduction mode (DCM)](../figures/dc_dc_boost_converter_mode_DCM.svg)
 
 ```math
 \begin{bmatrix}
@@ -94,7 +94,7 @@ v_0
 
 ## The hybrid automaton
 
-![Hybrid automaton for a DC-DC boost converter](../figures/dc_dc_boost_converter_automaton.png)
+![Hybrid automaton for a DC-DC boost converter](../figures/dc_dc_boost_converter_automaton.svg)
 
 From the mode CCM, two transitions lead out: if the switch is closed, the automaton goes to the mode CLOSED; if the inductor current drops to zero before that, it goes to the mode DCM.
 

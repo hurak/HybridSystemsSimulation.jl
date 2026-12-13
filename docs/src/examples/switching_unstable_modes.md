@@ -6,7 +6,7 @@ CurrentModule = HybridSystemsSimulation
 
 Can the individual dynamics be unstable while the hybrid automaton is stable? This question we also answer by means of an example. Consider the following hybrid automaton:
 
-![Hybrid automaton that is stable thanks to switching even though the two modes are unstable](../figures/switching_between_unstable.png)
+![Hybrid automaton that is stable thanks to switching even though the two modes are unstable](../figures/switching_between_unstable.svg)
 
 The matrices that parameterize the linear state equations ``\dot{\bm x} = A_q \bm x`` of the two modes are given by
 

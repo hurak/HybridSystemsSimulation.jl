@@ -6,7 +6,7 @@ CurrentModule = HybridSystemsSimulation
 
 A simple mechanical model that is occasionally used in the walking robot community is the rimless wheel rolling down a declined plane. Compared to the [Bouncing ball](@ref), both the dynamics and the reset map are nonlinear here, and the state is extended by a discrete-valued (integer) variable.
 
-![Rimless wheel](../figures/rimless_wheel.png)
+![Rimless wheel](../figures/rimless_wheel.svg)
 
 ## The hybrid automaton
 
@@ -20,7 +20,7 @@ When the angle reaches ``\pi/6`` (half of the angle between two neighboring spok
 
 The index of the stance spoke can be represented by six modes ``s = 0, 1, \ldots, 5`` connected in a cycle, all of them with the same dynamics, invariant, guard and reset of ``\theta`` and ``\omega``. Alternatively, we do not represent the discrete state graphically as a node in the graph but rather as another – extending – state variable ``s \in \{0, 1, \ldots, 5\}`` within a single location:
 
-![Alternative hybrid automaton for a rimless wheel](../figures/rimless_wheel_automaton_single_location.png)
+![Alternative hybrid automaton for a rimless wheel](../figures/rimless_wheel_automaton_single_location.svg)
 
 The reset map then increments the index modulo 6, ``s^+ = (s+1) \,\%\, 6``, while ``s`` stays constant during the flow (``\dot s = 0``).
 

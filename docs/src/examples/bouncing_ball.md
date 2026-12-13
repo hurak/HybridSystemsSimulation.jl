@@ -6,7 +6,7 @@ CurrentModule = HybridSystemsSimulation
 
 A ball is falling from some initial nonzero height above the table. After hitting the table, it bounces back, losing a portion of its energy (the deformation is not perfectly elastic). Unlike the [Thermostat](@ref), this example features a nontrivial (non-identity) reset map, and its executions are Zeno.
 
-![Bouncing ball](../figures/bouncing_ball.png)
+![Bouncing ball](../figures/bouncing_ball.svg)
 
 ## The hybrid automaton
 
@@ -22,7 +22,7 @@ But how can we model what happens during and after the collision? A high-fidelit
 
 When modelling this using a hybrid automaton, it turns out that we only need a single mode. The crucial feature of the model is then the nontrivial reset map of the single transition (a self-loop):
 
-![Hybrid automaton for the bouncing ball](../figures/bouncing_ball_automaton.png)
+![Hybrid automaton for the bouncing ball](../figures/bouncing_ball_automaton.svg)
 
 For completeness, here are the individual components of the hybrid automaton:
 
