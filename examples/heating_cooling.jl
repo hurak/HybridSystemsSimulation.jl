@@ -8,7 +8,7 @@
 #
 # The logic is memoryless (no hysteresis): the actuators are given by the current temperatures. The state space is thus
 # partitioned into five polyhedral regions, each a location of the automaton; there are only three distinct dynamics
-# (heater on, cooler on, both off), but the regions where the heater (or the cooler) is on are not convex. The room
+# (heater on, cooler on, both off), but the regions where the heater (or the cooler) is on are not convex. The ambient
 # temperature T_amb is an input (an exogenous signal).
 #
 # Run from the root of the package:
@@ -59,7 +59,7 @@ end
 H = heating_cooling_automaton()
 
 # ---------------------------------------------------------------------------------------------------------------------
-# A single execution for a piecewise constant room temperature
+# A single execution for a piecewise constant ambient temperature
 # ---------------------------------------------------------------------------------------------------------------------
 
 # The values of T_amb avoid the narrow bands in which the memoryless logic leads to chattering (see the documentation).

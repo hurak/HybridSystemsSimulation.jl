@@ -4,11 +4,11 @@ CurrentModule = HybridSystemsSimulation
 
 # Heating and cooling of a room
 
-This example is taken from the [Hybrid Toolbox for Matlab](https://cse.lab.imtlucca.it/~bemporad/hybrid/toolbox/) by A. Bemporad (the demo `heatcool`). Two persons share a room: person #1 (say, the boss) and person #2 (the assistant). The temperatures ``T_1`` and ``T_2`` they feel are controlled by a heater and an air conditioner (a cooler), switched on and off by a logic that takes the comfort of both persons into account. Compared to the previous examples, the switching logic leads to regions of the state space that are not convex, the input is an exogenous signal (the room temperature) rather than a controller, and the natural execution semantics is not the default one.
+This example is taken from the [Hybrid Toolbox for Matlab](https://cse.lab.imtlucca.it/~bemporad/hybrid/toolbox/) by A. Bemporad (the demo `heatcool`). Two persons share a room: person #1 (say, the boss) and person #2 (the assistant). The temperatures ``T_1`` and ``T_2`` they feel are controlled by a heater and an air conditioner (a cooler), switched on and off by a logic that takes the comfort of both persons into account. Compared to the previous examples, the switching logic leads to regions of the state space that are not convex, the input is an exogenous signal (the ambient/outside temperature) rather than a controller, and the natural execution semantics is not the default one.
 
 ## The model
 
-The temperatures evolve according to
+The temperatures at the two places inside the room evolve according to
 
 ```math
 \begin{aligned}
@@ -17,7 +17,7 @@ The temperatures evolve according to
 \end{aligned}
 ```
 
-where ``T_\mathrm{amb}`` is the room temperature (the input), and ``u_\mathrm{hot} \in \{0, U_\mathrm{H}\}`` and ``u_\mathrm{cold} \in \{0, U_\mathrm{C}\}`` are the heat flows from the heater and to the cooler. The parameters are ``\alpha_1 = 1``, ``\alpha_2 = 0.5``, ``k_1 = 0.8``, ``k_2 = 0.4``, ``U_\mathrm{H} = U_\mathrm{C} = 2``. Person #2 hence reacts more slowly than person #1, both to the room temperature and to the heater and the cooler.
+where ``T_\mathrm{amb}`` is the ambient temperature (the input), and ``u_\mathrm{hot} \in \{0, U_\mathrm{H}\}`` and ``u_\mathrm{cold} \in \{0, U_\mathrm{C}\}`` are the heat flows from the heater and to the cooler. The parameters are ``\alpha_1 = 1``, ``\alpha_2 = 0.5``, ``k_1 = 0.8``, ``k_2 = 0.4``, ``U_\mathrm{H} = U_\mathrm{C} = 2``. The temperature at the place of the person #2 hence reacts more slowly than the one at the place of the person #1, both to the ambient temperature and to the heater and the cooler.
 
 The switching logic is as follows:
 
@@ -91,7 +91,7 @@ nothing # hide
 
 ## A single execution
 
-The room temperature is a piecewise constant signal: mild, then freezing, mild again, then very hot, and finally cool. The extreme values are needed because the heater and the cooler are weak: in the steady state they shift ``T_1`` by only ``k_1 U_\mathrm{H} / \alpha_1 = 1.6`` degrees from the room temperature (and ``T_2`` by ``0.8``). The times of the jumps of the input are given to the solver as `tstops` (see [`simulate`](@ref)). The initial state ``(30, 20)`` lies in OFF (#1 is just not hot):
+The ambient temperature is a piecewise constant signal: mild, then freezing, mild again, then very hot, and finally cool. The extreme values are needed because the heater and the cooler are weak: in the steady state they shift ``T_1`` by only ``k_1 U_\mathrm{H} / \alpha_1 = 1.6`` degrees from the room temperature (and ``T_2`` by ``0.8``). The times of the jumps of the input are given to the solver as `tstops` (see [`simulate`](@ref)). The initial state ``(30, 20)`` lies in OFF (#1 is just not hot):
 
 ```@example heating_cooling
 T_amb(t) = t < 5 ? 25.0 : t < 15 ? -5.0 : t < 25 ? 25.0 : t < 35 ? 50.0 : 18.0
@@ -103,7 +103,7 @@ mode_labels = ["HEAT1", "HEAT2", "OFF", "COOL1", "COOL2"]
 join(mode_labels[visited_modes(sol)], " → ")
 ```
 
-All five locations are visited. The short visits to HEAT2 and COOL2 come from the different speeds of the two persons: when the freezing room warms up, #1 is soon not cold any more, but #2 still is, hence the heater stays on (and vice versa when the hot room cools down). They are best seen in the phase plane:
+All five locations are visited. The short visits to HEAT2 and COOL2 come from the different time constants of the thermal dynamics at the two places: when the freezing room warms up, #1 is soon not cold any more, but #2 still is, hence the heater stays on (and vice versa when the hot room cools down). They are best seen in the phase plane:
 
 ```@example heating_cooling
 ts = range(0, 45; length=1001)
@@ -125,7 +125,7 @@ plot(p1, p2, p3; layout=(3, 1), size=(800, 1000))
 
 ## Chattering
 
-The values of the room temperature above were chosen with care. A memoryless switching logic can chatter. Consider ``T_\mathrm{amb} = 14``: in OFF, ``T_1`` decreases towards ``14``, below the threshold ``15``. In HEAT1, ``T_1`` increases towards ``14 + 1.6 = 15.6``, above the threshold. Both vector fields thus point towards the boundary ``T_1 = 15``, and the state is trapped there, switching infinitely often in a finite time: a Zeno execution, called a sliding mode in the theory of variable structure systems. The simulation stops after `maxjumps` jumps:
+The values of the ambient temperature above were chosen with care. A memoryless switching logic can chatter. Consider ``T_\mathrm{amb} = 14``: in OFF, ``T_1`` decreases towards ``14``, below the threshold ``15``. In HEAT1, ``T_1`` increases towards ``14 + 1.6 = 15.6``, above the threshold. Both vector fields thus point towards the boundary ``T_1 = 15``, and the state is trapped there, switching infinitely often in a finite time: a Zeno execution, called a sliding mode. The simulation stops after `maxjumps` jumps:
 
 ```@example heating_cooling
 sol_chattering = simulate(H, 3, [20.0, 20.0], 10.0; input=(q, x, t) -> 14.0, transition_timing=Latest())
