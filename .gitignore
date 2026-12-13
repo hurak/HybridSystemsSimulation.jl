@@ -6,3 +6,4 @@
 /docs/build/
 /examples/Manifest*.toml
 /examples/*.png
+.DS_Store
