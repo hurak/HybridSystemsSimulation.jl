@@ -20,6 +20,7 @@ makedocs(;
         "Examples" => [
             "Thermostat" => "examples/thermostat.md",
             "Bouncing ball" => "examples/bouncing_ball.md",
+            "Rimless wheel" => "examples/rimless_wheel.md",
         ],
         "Reference" => "reference.md",
     ],

@@ -49,4 +49,4 @@ jump_times(sol)
 plot(sol; xlabel="Time (s)", ylabel="Temperature (°C)")
 ```
 
-More in the [documentation](https://hurak.github.io/HybridSystemsSimulation.jl/dev/), including the [examples](examples/) of a thermostat (also a nondeterministic one) and a bouncing ball.
+More in the [documentation](https://hurak.github.io/HybridSystemsSimulation.jl/dev/), including the [examples](examples/) of a thermostat (also a nondeterministic one), a bouncing ball, and a rimless wheel.
