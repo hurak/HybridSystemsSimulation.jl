@@ -4,7 +4,7 @@ CurrentModule = HybridSystemsSimulation
 
 # Pendulum swing-up
 
-A classical example of a hybrid controller: swinging up a pendulum from the bottom and catching (stabilizing) it in the upright position. No single smooth controller does both tasks well, hence two controllers are used – an energy-based swing-up controller and a linear balancing controller – and the switching between them is governed by a hybrid automaton. 
+A classical example of a hybrid controller: swinging up a pendulum from the bottom and catching (stabilizing) it in the upright position. No single smooth controller does both tasks well, hence two controllers are used – an energy-based swing-up controller and a linear balancing controller – and the switching between them is governed by a hybrid automaton (this configuration is also referred to as *supervisory control* by some). 
 
 ![Hybrid controller that switches between two smooth controllers – a global one (here based on energy shaping) and a local (here linear) one](../figures/local_global_controllers.svg)
 
