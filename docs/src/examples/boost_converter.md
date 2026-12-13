@@ -15,6 +15,7 @@ The switch introduces two modes of operation. But the (ideal) diode introduces a
 ### The switch closed (CLOSED)
 
 The original circuits splits into two as in the schematics below.
+
 ![DC-DC boost converter: the switch closed](../figures/dc_dc_boost_converter_mode_CLOSED.svg)
 
 The state equation is then
@@ -43,6 +44,7 @@ v_0
 ### The switch open, continuous conduction mode (CCM)
 
 With the switch open, the corresponding circuit is in the schematics below.
+
 ![DC-DC boost converter: continuous conduction mode (CCM)](../figures/dc_dc_boost_converter_mode_CCM.svg)
 
 The state equation is
