@@ -51,3 +51,9 @@ plot(sol; xlabel="Time (s)", ylabel="Temperature (°C)")
 ```
 
 More in the [documentation](https://hurak.github.io/HybridSystemsSimulation.jl/dev/), including the [examples](examples/) of a thermostat (also a nondeterministic one), a bouncing ball, a rimless wheel, switching between stable (unstable) modes giving an unstable (stable) automaton, a DC-DC boost converter, and a hybrid controller swinging up a pendulum.
+
+## Acknowledgement
+
+This package was developed with the help of [Claude Code](https://claude.com/claude-code), an AI coding assistant by Anthropic. It was not a single "write me a package" request but a step-by-step collaboration: we proceeded file by file and feature by feature (the execution semantics, the sets, the flow with event detection, the enabling of transitions, the simulation loop, the plotting recipes, the examples and the documentation). The design decisions, such as the naming, the resolution of nondeterminism and the treatment of tolerances, were discussed before being implemented, and each step was reviewed, tested and committed before moving to the next one.
+
+The concepts and most of the examples come from the graduate course Hybrid Systems (B3M35HYS/BE3M35HYS) at the Czech Technical University in Prague. Its lecture notes are available online at [hurak.github.io/hys](https://hurak.github.io/hys) (with the sources at [github.com/hurak/hys](https://github.com/hurak/hys)). The references to the literature on the topics covered here (hybrid automata, their execution semantics, the examples) are given in the Literature sections of the lecture notes, and are not repeated in the documentation of this package.
