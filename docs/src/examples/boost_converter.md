@@ -4,7 +4,7 @@ CurrentModule = HybridSystemsSimulation
 
 # DC-DC boost converter
 
-The enabling mechanism for a DC-DC converter is switching. Although the switching is realized with a semiconductor switch, for simplicity of the exposition we consider a manual switch in the figure below. Compared to the previous examples, the automaton has three modes, and two transitions leave one of them.
+The enabling mechanism for a DC-DC converter is switching. Although the switching is realized with a semiconductor switch, for simplicity of the exposition we represent it with a manual switch in the figure below. Compared to the previous examples, the automaton has three modes, and two transitions leave one of them.
 
 ![DC-DC boost converter](../figures/dc_dc_boost_converter_circuit.svg)
 
@@ -14,8 +14,10 @@ The switch introduces two modes of operation. But the (ideal) diode introduces a
 
 ### The switch closed (CLOSED)
 
+The original circuits splits into two as in the schematics below.
 ![DC-DC boost converter: the switch closed](../figures/dc_dc_boost_converter_mode_CLOSED.svg)
 
+The state equation is then
 ```math
 \begin{bmatrix}
 \frac{\mathrm{d}i_\mathrm{L}}{\mathrm{d}t}\\
@@ -40,8 +42,10 @@ v_0
 
 ### The switch open, continuous conduction mode (CCM)
 
+With the switch open, the corresponding circuit is in the schematics below.
 ![DC-DC boost converter: continuous conduction mode (CCM)](../figures/dc_dc_boost_converter_mode_CCM.svg)
 
+The state equation is
 ```math
 \begin{bmatrix}
 \frac{\mathrm{d}i_\mathrm{L}}{\mathrm{d}t}\\
@@ -70,6 +74,7 @@ When the switch is open and the inductor current drops to zero, the diode blocks
 
 ![DC-DC boost converter: discontinuous conduction mode (DCM)](../figures/dc_dc_boost_converter_mode_DCM.svg)
 
+The state equation is
 ```math
 \begin{bmatrix}
 \frac{\mathrm{d}i_\mathrm{L}}{\mathrm{d}t}\\
