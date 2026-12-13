@@ -67,7 +67,7 @@ The angle of the stance spoke and the angular velocity, with the jumps at the im
 p1 = plot(sol; idxs=1, legend=false)
 plot!(p1; xlabel="Dimensionless time", ylabel="θ (rad)")
 p2 = plot(sol; idxs=2, legend=false)
-plot!(p2; xlabel="Dimensionless time", ylabel="ω")
+plot!(p2; xlabel="Dimensionless time", ylabel="ω (rad per unit time)")
 plot(p1, p2; layout=(2, 1), size=(600, 500))
 ```
 
@@ -82,7 +82,7 @@ plot(sol; idxs=3, legend=false, xlabel="Dimensionless time", ylabel="s")
 After a few steps, the wheel settles into steady rolling: the motion between the impacts repeats, which shows as a limit cycle in the phase portrait (the dashed lines are the jumps):
 
 ```@example rimless_wheel
-plot(sol; idxs=(1, 2), legend=false, xlabel="θ (rad)", ylabel="ω")
+plot(sol; idxs=(1, 2), legend=false, xlabel="θ (rad)", ylabel="ω (rad per unit time)")
 ```
 
 The steady rolling can also be found analytically. During one step (from ``\theta = -\pi/6`` to ``\pi/6``), the energy balance gives the increase of ``\omega^2`` by ``2\int_{-\pi/6}^{\pi/6} \sin(\theta + \alpha)\,\mathrm d\theta = 2\sin\alpha``, while the impact multiplies ``\omega^2`` by ``\gamma^2``. In the steady rolling, the angular velocity just before the impacts is therefore
