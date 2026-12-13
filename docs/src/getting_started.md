@@ -19,9 +19,26 @@ Pkg.add(["HybridSystems", "MathematicalSystems", "LazySets", "Plots"])
 A hybrid automaton is defined as a `HybridSystem` from [HybridSystems.jl](https://github.com/blegat/HybridSystems.jl), which consists of
 
 - an **automaton** – the graph of the modes (discrete states, locations) and the transitions between them. For a `GraphAutomaton`, the modes are numbered `1, 2, …`, and each transition is added by `add_transition!(automaton, source, target, label)`. The labels are integers; they are used as priorities by [`FirstTransition`](@ref);
-- the **modes** – one continuous-time system from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) per mode. Its dynamics gives the flow `ẋ = f_q(x)` within the mode, and its state constraint set the **invariant** of the mode. Supported are linear (`ẋ = Ax`), affine (`ẋ = Ax + c`) and nonlinear – called (a bit confusingly) black-box in that package – (`ẋ = f(x)`) systems, with or without state constraints (an unconstrained system has the whole state space as its invariant), and the same types of systems with inputs (`ẋ = Ax + Bu`, `ẋ = Ax + Bu + c`, `ẋ = f(x, u)`, see [Inputs](@ref)). The invariants must be polyhedral;
-- the **reset maps** – one map from MathematicalSystems.jl per transition (in the order in which the transitions were added). The map gives the state after the jump, `x⁺ = r(x)`, and its state constraint set the **guard** of the transition. Guards can be any sets from [LazySets.jl](https://github.com/JuliaReach/LazySets.jl), not only polyhedral ones; an unconstrained map (such as `IdentityMap`) has a guard that always holds;
+- the **dynamics** and the **invariants** – each mode has its dynamics, the flow `ẋ = f_q(x)` of the continuous state within the mode, and its invariant, the set of states in which the automaton can stay in the mode. In HybridSystems.jl, both are given by a single continuous-time system from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) per mode: the system gives the dynamics, and its state constraint set is the invariant. Supported are linear (`ẋ = Ax`), affine (`ẋ = Ax + c`) and nonlinear – called (a bit confusingly) black-box in that package – (`ẋ = f(x)`) systems, with or without state constraints (an unconstrained system has the whole state space as its invariant), and the same types of systems with inputs (`ẋ = Ax + Bu`, `ẋ = Ax + Bu + c`, `ẋ = f(x, u)`, see [Inputs](@ref)). The invariants must be polyhedral;
+- the **guard sets** and the **reset maps** – each transition has a guard, the set of states in which the transition can be taken, and a reset map, which gives the state after the jump, `x⁺ = r(x)`. In HybridSystems.jl, both are given by a single map from MathematicalSystems.jl per transition (in the order in which the transitions were added): the map is the reset, and its state constraint set is the guard. Guards can be any sets from [LazySets.jl](https://github.com/JuliaReach/LazySets.jl), not only polyhedral ones. If the state does not change at the jump (no reset), the map is the identity constrained to the guard, `ConstrainedIdentityMap(n, G)`; an unconstrained map (such as `IdentityMap`) has a guard that always holds;
 - the switchings – `AutonomousSwitching()` for the autonomous automata considered here.
+
+### From the textbook definition to the implementation
+
+In textbooks (and in the [lecture notes](https://hurak.github.io/hys) from which this package originates), an autonomous hybrid automaton is defined as a tuple ``\mathcal{H} = \{\mathcal Q, \mathcal Q_0, \mathcal X, \mathcal X_0, f, \mathcal I, \mathcal E, \mathcal G, \mathcal R\}``. Its components map to the implementation as follows:
+
+| Component | Meaning | In HybridSystems.jl and this package |
+|:-- |:-- |:-- |
+| ``\mathcal Q`` | modes (discrete states, locations) | the nodes `1, 2, …` of the `GraphAutomaton` |
+| ``\mathcal Q_0``, ``\mathcal X_0`` | initial modes and continuous states | a single initial mode `q0` and state `x0` given to [`simulate`](@ref) (a single execution) |
+| ``\mathcal X`` | continuous state space | ``\mathbb R^n``, with ``n`` the state dimension of the systems |
+| ``f`` | dynamics (vector field) of each mode | the dynamics of the system of the mode |
+| ``\mathcal I`` | invariant (domain) of each mode | the state constraint set of the system of the mode |
+| ``\mathcal E`` | transitions (edges of the graph) | the transitions added by `add_transition!` |
+| ``\mathcal G`` | guard of each transition | the state constraint set of the reset map of the transition |
+| ``\mathcal R`` | reset of each transition | the reset map of the transition |
+
+The pairing of the dynamics with the invariant, and of the reset with the guard, follows from how MathematicalSystems.jl represents systems and maps with constraints: a constrained system is defined only on its state constraint set, and a constrained map only on its constraint set. This fits the meaning of the components well: the dynamics of a mode applies only within its invariant, and the reset of a transition is applied only to states in its guard. The pairing is thus a matter of the data structures, not a difference from the textbook definition.
 
 For example, a thermostat with the modes `on` (heating) and `off` (cooling) keeping the temperature between 16 and 20 °C (see the [Thermostat](@ref) example for more):
 
