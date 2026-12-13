@@ -150,6 +150,8 @@ gray lines connecting the states before and after the jump. Further executions c
   default all of them), or a tuple `(i, j)` for a phase portrait (the component `j` against the component `i`),
 - `color_by`: `:mode` (a color for each mode) or `:component` (a color for each component of the state). By default
   `:mode` if a single component is plotted or for a phase portrait, otherwise `:component`,
+- `mode_labels`: the names of the modes in the legend, `mode_labels[q]` for the mode `q` (e.g. a vector of strings for
+  the modes `1, 2, …`, or a dictionary). By default `"mode q"`,
 - `show_jumps=true`: whether to plot the jumps,
 - `plotdensity=1000`: the (approximate) number of points used to plot the whole execution (in addition to the time
   steps of the solver), evaluated by the interpolation provided by the solver.

@@ -1,8 +1,8 @@
 # Plotting recipes for Plots.jl (via the lightweight RecipesBase.jl, which SciMLBase.jl loads anyway).
 
 # Documented in the docstring of `HybridSolution` (section Plotting).
-@recipe function f(sol::HybridSolution; variable=:state, idxs=nothing, color_by=nothing, show_jumps=true,
-                   plotdensity=1000)
+@recipe function f(sol::HybridSolution; variable=:state, idxs=nothing, color_by=nothing, mode_labels=nothing,
+                   show_jumps=true, plotdensity=1000)
     variable in (:state, :input) ||
         throw(ArgumentError("variable must be :state or :input, got $(repr(variable))."))
     # The values of the plotted variable in a segment for the states `xs` at the times `ts`.
@@ -46,7 +46,7 @@
                 if key in labeled
                     primary := false                        # No legend entry, no advance of the color cycle.
                 else
-                    label --> (color_by == :mode ? "mode $(segment.mode)" : "$name$i")
+                    label --> (color_by == :mode ? mode_label(mode_labels, segment.mode) : "$name$i")
                     push!(labeled, key)
                 end
                 phase ? (getindex.(xs, components[1]), getindex.(xs, components[2])) : (ts, getindex.(xs, i))
@@ -81,3 +81,7 @@ function plot_times(segment::Segment, plotdensity, duration)
     k = duration > 0 ? max(2, ceil(Int, plotdensity * (t_stop - t_start) / duration)) : 2
     return unique!(sort!([times(segment); range(t_start, t_stop; length=k)]))
 end
+
+# The legend entry of a mode: given by `mode_labels[q]` (a vector, a dictionary, …), or "mode q" by default.
+mode_label(::Nothing, q) = "mode $q"
+mode_label(mode_labels, q) = string(mode_labels[q])

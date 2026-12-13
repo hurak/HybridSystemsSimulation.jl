@@ -75,6 +75,13 @@ attribute(s, key) = get(s.plotattributes, key, nothing)
         @test_throws ArgumentError series(solb; idxs=(1, 2, 3))
     end
 
+    @testset "Names of the modes" begin
+        segs = series(sol; mode_labels=["on", "off"])[1:2]
+        @test [attribute(s, :label) for s in segs] == ["off", "on"]
+        segs = series(sol; mode_labels=Dict(1 => :heating, 2 => :cooling))[1:2]
+        @test [attribute(s, :label) for s in segs] == ["cooling", "heating"]
+    end
+
     @testset "Inputs" begin
         # The heater x' = -x + u with full power u = 4 when on (mode 1, x ≤ 2), none when off (mode 2, x ≥ 1).
         U = Interval(0.0, 5.0)

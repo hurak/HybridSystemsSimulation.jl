@@ -50,4 +50,4 @@ jump_times(sol)
 plot(sol; xlabel="Time (s)", ylabel="Temperature (°C)")
 ```
 
-More in the [documentation](https://hurak.github.io/HybridSystemsSimulation.jl/dev/), including the [examples](examples/) of a thermostat (also a nondeterministic one), a bouncing ball, a rimless wheel, switching between stable (unstable) modes giving an unstable (stable) automaton, and a hybrid controller swinging up a pendulum.
+More in the [documentation](https://hurak.github.io/HybridSystemsSimulation.jl/dev/), including the [examples](examples/) of a thermostat (also a nondeterministic one), a bouncing ball, a rimless wheel, switching between stable (unstable) modes giving an unstable (stable) automaton, a DC-DC boost converter, and a hybrid controller swinging up a pendulum.
