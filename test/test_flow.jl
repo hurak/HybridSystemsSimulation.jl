@@ -57,4 +57,18 @@ using Test
         @test forced
         @test sol.t[end] ≈ 1.0 atol = 1e-6
     end
+
+    @testset "Inputs" begin
+        # x' = u with the open-loop input u(t) = cos t, x(0) = 0: x(t) = sin t, leaving x ≤ 0.5 at t = π/6.
+        sys = ConstrainedLinearControlContinuousSystem([0.0;;], [1.0;;], HalfSpace([1.0], 0.5), Interval(-1.0, 1.0))
+        sol, forced = flow(sys, [0.0], (0.0, 1.0); input=(x, t) -> cos(t), kw...)
+        @test forced
+        @test sol.t[end] ≈ π / 6 atol = 1e-6
+        @test sol(0.3)[1] ≈ sin(0.3) atol = 1e-8
+        # A state feedback u = -x from x(0) = 0.4: x(t) = 0.4 exp(-t) never leaves.
+        sol, forced = flow(sys, [0.4], (0.0, 1.0); input=(x, t) -> -x, kw...)
+        @test !forced
+        @test sol.u[end][1] ≈ 0.4 * exp(-1) atol = 1e-8
+        @test_throws ArgumentError flow(sys, [0.0], (0.0, 1.0))                   # the input is missing
+    end
 end

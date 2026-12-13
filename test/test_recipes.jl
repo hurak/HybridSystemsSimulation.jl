@@ -74,4 +74,24 @@ attribute(s, key) = get(s.plotattributes, key, nothing)
         @test jump_series.args[2][1] < 0 < jump_series.args[2][2]
         @test_throws ArgumentError series(solb; idxs=(1, 2, 3))
     end
+
+    @testset "Inputs" begin
+        # The heater x' = -x + u with full power u = 4 when on (mode 1, x ≤ 2), none when off (mode 2, x ≥ 1).
+        U = Interval(0.0, 5.0)
+        on = ConstrainedLinearControlContinuousSystem([-1.0;;], [1.0;;], HalfSpace([1.0], 2.0), U)
+        off = ConstrainedLinearControlContinuousSystem([-1.0;;], [1.0;;], HalfSpace([-1.0], -1.0), U)
+        resets = [ConstrainedIdentityMap(1, HalfSpace([-1.0], -2.0)), ConstrainedIdentityMap(1, HalfSpace([1.0], 1.0))]
+        H = HybridSystem(automaton, [on, off], resets, [AutonomousSwitching()])
+        sol_u = simulate(H, 1, [1.0], 2.0; input=(q, x, t) -> q == 1 ? 4.0 : 0.0)
+        nseg_u = length(segments(sol_u))
+        ss = series(sol_u; variable=:input)
+        @test length(ss) == nseg_u + length(jumps(sol_u))
+        t, u = ss[1].args
+        @test all(==(4.0), u) && all(==(0.0), ss[2].args[2])
+        @test attribute(ss[1], :yguide) == "u1"
+        @test ss[nseg_u + 1].args == ([jump_times(sol_u)[1], jump_times(sol_u)[1]], [4.0, 0.0])   # the jump of the input
+        @test attribute(series(sol_u; variable=:input, color_by=:component)[1], :label) == "u1"
+        @test_throws ArgumentError series(sol_u; variable=:output)
+        @test_throws ArgumentError series(sol; variable=:input)                  # simulated without an input
+    end
 end

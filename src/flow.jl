@@ -2,10 +2,11 @@
 # leave the invariant or the final time is reached.
 
 """
-    flow(sys, x0, tspan; alg=Tsit5(), tol=1e-8, solver_kwargs...)
+    flow(sys, x0, tspan; input=nothing, alg=Tsit5(), tol=1e-8, solver_kwargs...)
 
 Integrate the dynamics of the mode given by the system `sys` from the state `x0` on the time interval
-`tspan = (t_start, t_final)`, until the state is about to leave the invariant of the mode, or until `t_final`.
+`tspan = (t_start, t_final)`, until the state is about to leave the invariant of the mode, or until `t_final`. If the
+system has inputs, `input(x, t)` gives the input (see [`vectorfield`](@ref)).
 
 Returns `(sol, forced)`, where `sol` is the solution returned by the solver (SciMLBase.jl), and `forced` tells whether
 the integration stopped because the state was leaving the invariant (as opposed to reaching `t_final`).
@@ -18,13 +19,13 @@ detected too.
 
 Any ODE solver for SciMLBase.jl can be given as `alg`; `solver_kwargs` (e.g. `abstol`, `reltol`) are passed to `solve`.
 """
-function flow(sys, x0, tspan; alg=Tsit5(), tol=1e-8, solver_kwargs...)
-    f = vectorfield(sys)
+function flow(sys, x0, tspan; input=nothing, alg=Tsit5(), tol=1e-8, solver_kwargs...)
+    f = vectorfield(sys, input)
     hs = halfspaces(invariant_set(sys))
     isinside(x0, invariant_set(sys); tol) ||
         throw(DomainError(x0, "The initial state at t = $(tspan[1]) is not in the invariant of the mode."))
 
-    problem = ODEProblem((x, p, t) -> f(x), x0, tspan)
+    problem = ODEProblem((x, p, t) -> f(x, t), x0, tspan)
     callback = isempty(hs) ? nothing : leaving_invariant_callback(hs, f, tol)
     sol = solve(problem, alg; callback, solver_kwargs...)
 
@@ -42,10 +43,10 @@ end
 function leaving_invariant_callback(hs, f, tol)
     norms = [norm(h.a) for h in hs]
     condition(out, x, _, _) = (margins!(out, hs, x); out .+= norms .* allowance(tol, x))
-    moving_out(i, x) = dot(hs[i].a, f(x)) > 0
-    affect!(integrator, i::Integer) = moving_out(i, integrator.u) && terminate!(integrator)
+    moving_out(i, integrator) = dot(hs[i].a, f(integrator.u, integrator.t)) > 0
+    affect!(integrator, i::Integer) = moving_out(i, integrator) && terminate!(integrator)
     function affect!(integrator, events::AbstractVector)
-        any(i -> !iszero(events[i]) && moving_out(i, integrator.u), eachindex(events)) && terminate!(integrator)
+        any(i -> !iszero(events[i]) && moving_out(i, integrator), eachindex(events)) && terminate!(integrator)
     end
     return VectorContinuousCallback(condition, affect!, length(hs))
 end

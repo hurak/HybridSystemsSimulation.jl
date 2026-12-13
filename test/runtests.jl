@@ -9,5 +9,6 @@ using Test
     include("test_enabledness.jl")
     include("test_solution.jl")
     include("test_simulate.jl")
+    include("test_inputs.jl")
     include("test_recipes.jl")
 end

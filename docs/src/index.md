@@ -15,10 +15,11 @@ HybridSystems.jl provides the data structures for hybrid automata (with the dyna
 - **Accurate switching times.** The times at which the state leaves an invariant are found by event detection of the ODE solver, the times at which the guards hold by bisection on the interpolated solution; there is no fixed time step to choose.
 - **Any ODE solver** for [SciMLBase.jl](https://github.com/SciML/SciMLBase.jl) (from [OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) and other packages) can be used; `Tsit5` is the default.
 - **Detection of blocking and Zeno behavior**, reported as the reason of [`Termination`](@ref).
+- **Inputs.** The systems in the modes (and the reset maps) can have inputs, given by a single function of the mode, the state and the time: a state feedback, an open-loop signal, or both.
 - **Plotting** with [Plots.jl](https://github.com/JuliaPlots/Plots.jl): time plots colored by mode, phase portraits, jumps.
 
 ## Where to go next
 
 - [Getting started](@ref) – how to define a hybrid automaton, simulate it, and work with the results.
-- Examples – the [Thermostat](@ref) (deterministic and nondeterministic), the [Bouncing ball](@ref) (resets, Zeno behavior), the [Rimless wheel](@ref) (nonlinear dynamics and reset, a state extended by a discrete variable), and two examples on stability: [Switching between stable modes](@ref) (unstable) and [Switching between unstable modes](@ref) (stable).
+- Examples – the [Thermostat](@ref) (deterministic and nondeterministic), the [Bouncing ball](@ref) (resets, Zeno behavior), the [Rimless wheel](@ref) (nonlinear dynamics and reset, a state extended by a discrete variable), two examples on stability: [Switching between stable modes](@ref) (unstable) and [Switching between unstable modes](@ref) (stable), and a hybrid controller for the [Pendulum swing-up](@ref) (inputs).
 - [Reference](@ref) – the documentation of all functions and types.

@@ -1,8 +1,15 @@
 # Plotting recipes for Plots.jl (via the lightweight RecipesBase.jl, which SciMLBase.jl loads anyway).
 
 # Documented in the docstring of `HybridSolution` (section Plotting).
-@recipe function f(sol::HybridSolution; idxs=nothing, color_by=nothing, show_jumps=true, plotdensity=1000)
-    n = length(first(sol.segments).sol.u[1])
+@recipe function f(sol::HybridSolution; variable=:state, idxs=nothing, color_by=nothing, show_jumps=true,
+                   plotdensity=1000)
+    variable in (:state, :input) ||
+        throw(ArgumentError("variable must be :state or :input, got $(repr(variable))."))
+    # The values of the plotted variable in a segment for the states `xs` at the times `ts`.
+    values(segment, ts, xs) = variable == :state ? xs : [input_of(segment, x, t) for (x, t) in zip(xs, ts)]
+    name = variable == :state ? "x" : "u"
+    first_segment = first(sol.segments)
+    n = length(only(values(first_segment, [first_segment.tspan[1]], [first_segment.sol.u[1]])))
     idxs = something(idxs, n == 1 ? 1 : collect(1:n))
     phase = idxs isa Tuple
     phase && length(idxs) != 2 && throw(ArgumentError("A phase portrait needs two components, got idxs = $idxs."))
@@ -19,18 +26,18 @@
     mode_color(q) = q isa Integer ? q : findfirst(==(q), modes)
 
     if phase
-        xguide --> "x$(components[1])"
-        yguide --> "x$(components[2])"
+        xguide --> "$name$(components[1])"
+        yguide --> "$name$(components[2])"
     else
         xguide --> "t"
-        yguide --> (length(components) == 1 ? "x$(only(components))" : "x")
+        yguide --> (length(components) == 1 ? "$name$(only(components))" : name)
     end
 
     t_start, t_stop = tspan(sol)
     labeled = Set{Any}()                                    # Modes or components already in the legend.
     for segment in sol.segments
         ts = plot_times(segment, plotdensity, t_stop - t_start)
-        xs = [state_at(segment.sol, t) for t in ts]
+        xs = values(segment, ts, [state_at(segment.sol, t) for t in ts])
         for (k, i) in enumerate(phase ? components[1:1] : components)
             key = color_by == :mode ? (:mode, segment.mode) : (:component, i)
             @series begin
@@ -39,7 +46,7 @@
                 if key in labeled
                     primary := false                        # No legend entry, no advance of the color cycle.
                 else
-                    label --> (color_by == :mode ? "mode $(segment.mode)" : "x$i")
+                    label --> (color_by == :mode ? "mode $(segment.mode)" : "$name$i")
                     push!(labeled, key)
                 end
                 phase ? (getindex.(xs, components[1]), getindex.(xs, components[2])) : (ts, getindex.(xs, i))
@@ -48,7 +55,9 @@
     end
 
     if show_jumps
-        for jump in sol.jumps, i in (phase ? components[1:1] : components)
+        for (k, jump) in enumerate(sol.jumps), i in (phase ? components[1:1] : components)
+            before = only(values(sol.segments[k], [jump.time], [jump.state_before]))
+            after = only(values(sol.segments[k + 1], [jump.time], [jump.state_after]))
             @series begin
                 seriestype := :path
                 primary := false
@@ -56,9 +65,9 @@
                 linestyle --> :dash
                 if phase
                     j1, j2 = components
-                    [jump.state_before[j1], jump.state_after[j1]], [jump.state_before[j2], jump.state_after[j2]]
+                    [before[j1], after[j1]], [before[j2], after[j2]]
                 else
-                    [jump.time, jump.time], [jump.state_before[i], jump.state_after[i]]
+                    [jump.time, jump.time], [before[i], after[i]]
                 end
             end
         end

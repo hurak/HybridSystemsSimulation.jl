@@ -19,7 +19,7 @@ Pkg.add(["HybridSystems", "MathematicalSystems", "LazySets", "Plots"])
 A hybrid automaton is defined as a `HybridSystem` from [HybridSystems.jl](https://github.com/blegat/HybridSystems.jl), which consists of
 
 - an **automaton** – the graph of the modes (discrete states, locations) and the transitions between them. For a `GraphAutomaton`, the modes are numbered `1, 2, …`, and each transition is added by `add_transition!(automaton, source, target, label)`. The labels are integers; they are used as priorities by [`FirstTransition`](@ref);
-- the **modes** – one continuous-time system from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) per mode. Its dynamics gives the flow `ẋ = f_q(x)` within the mode, and its state constraint set the **invariant** of the mode. Supported are linear (`ẋ = Ax`), affine (`ẋ = Ax + c`) and nonlinear – called (a bit confusingly) black-box in that package – (`ẋ = f(x)`) systems, with or without state constraints (an unconstrained system has the whole state space as its invariant). The invariants must be polyhedral;
+- the **modes** – one continuous-time system from [MathematicalSystems.jl](https://github.com/JuliaReach/MathematicalSystems.jl) per mode. Its dynamics gives the flow `ẋ = f_q(x)` within the mode, and its state constraint set the **invariant** of the mode. Supported are linear (`ẋ = Ax`), affine (`ẋ = Ax + c`) and nonlinear – called (a bit confusingly) black-box in that package – (`ẋ = f(x)`) systems, with or without state constraints (an unconstrained system has the whole state space as its invariant), and the same types of systems with inputs (`ẋ = Ax + Bu`, `ẋ = Ax + Bu + c`, `ẋ = f(x, u)`, see [Inputs](@ref)). The invariants must be polyhedral;
 - the **reset maps** – one map from MathematicalSystems.jl per transition (in the order in which the transitions were added). The map gives the state after the jump, `x⁺ = r(x)`, and its state constraint set the **guard** of the transition. Guards can be any sets from [LazySets.jl](https://github.com/JuliaReach/LazySets.jl), not only polyhedral ones; an unconstrained map (such as `IdentityMap`) has a guard that always holds;
 - the switchings – `AutonomousSwitching()` for the autonomous automata considered here.
 
@@ -94,6 +94,30 @@ The invariant of a mode tells how long the automaton *can* stay in the mode, the
 
 With the defaults, simulations are deterministic. With `RandomTime` and `RandomTransition`, passing a random number generator with a seed (such as `Xoshiro(1234)` from the Random standard library) makes them reproducible. The [Thermostat](@ref) example compares the options.
 
+## Inputs
+
+The systems in the modes can have inputs, `ẋ = f_q(x, u)`, for instance a control input. The input is then given to [`simulate`](@ref) by the keyword argument `input`, a single function `input(q, x, t)` of the mode `q`, the state `x` and the time `t` for the whole automaton. This covers a state feedback (possibly different in each mode), an open-loop input signal `u(t)`, and their combinations. The input is a vector (a scalar is converted to a vector with a single element).
+
+For example, the thermostat above with the heating power as the input `u`, which fluctuates around 5 when the heating is on, and is 0 when it is off:
+
+```@example getting_started
+U = Interval(0.0, 10.0)                                 # admissible inputs (the heating power)
+mode_on = ConstrainedLinearControlContinuousSystem([-0.1;;], [1.0;;], HalfSpace([1.0], 20.0), U)
+mode_off = ConstrainedLinearControlContinuousSystem([-0.1;;], [1.0;;], HalfSpace([-1.0], -16.0), U)
+H_u = HybridSystem(automaton, [mode_on, mode_off], [on2off, off2on], [AutonomousSwitching()])
+
+heating_power(q, x, t) = q == 1 ? 5.0 + sin(t) : 0.0
+sol_u = simulate(H_u, 2, [22.0], 30.0; input=heating_power)
+```
+
+The input at a given time is returned by [`input_value`](@ref), and it is plotted with `variable=:input` (see below):
+
+```@example getting_started
+input_value(sol_u, 10.0)
+```
+
+The input constraints (the set ``U`` of the systems with input constraints) are not enforced by the simulation, but checked at the time steps of the solver; a violation is reported by a warning. If the reset maps have inputs (such as `ConstrainedLinearControlMap`), they are applied to the state and the input just before the jump. A discontinuous input signal should be accompanied by the times of its discontinuities passed to the solver (the keyword argument `tstops`), for the accuracy of the solution. The [Pendulum swing-up](@ref) example shows a hybrid controller.
+
 ## Plotting
 
 With [Plots.jl](https://github.com/JuliaPlots/Plots.jl) loaded, a solution can be plotted by `plot` (and added to an existing plot by `plot!`). The segments are colored by the mode, the jumps are shown as dashed gray lines:
@@ -104,6 +128,12 @@ plot(sol; lw=2, xlabel="Time (s)", ylabel="Temperature (°C)")
 ```
 
 For states with several components, `idxs` selects the components to plot against time (`idxs=[1, 3]`), or two components for a phase portrait (`idxs=(1, 2)`); see the [Bouncing ball](@ref) example and the section Plotting in the documentation of [`HybridSolution`](@ref).
+
+The input (of a simulation with an input, see [Inputs](@ref)) is plotted with `variable=:input`:
+
+```@example getting_started
+plot(sol_u; variable=:input, lw=2, xlabel="Time (s)", ylabel="Heating power")
+```
 
 ## Solver options
 

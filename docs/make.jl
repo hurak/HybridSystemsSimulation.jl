@@ -23,6 +23,7 @@ makedocs(;
             "Rimless wheel" => "examples/rimless_wheel.md",
             "Switching between stable modes" => "examples/switching_stable_modes.md",
             "Switching between unstable modes" => "examples/switching_unstable_modes.md",
+            "Pendulum swing-up" => "examples/pendulum_swingup.md",
         ],
         "Reference" => "reference.md",
     ],

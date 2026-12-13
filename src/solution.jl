@@ -35,15 +35,20 @@ The continuous evolution of the state within a single mode, on the time interval
 - `mode`: the mode (discrete state, location) of the automaton,
 - `tspan`: the time interval spent in the mode,
 - `sol`: the solution of the ODE returned by the solver (SciMLBase.jl). The solver may have integrated beyond `t_stop`
-  (when the transition was taken earlier than necessary); only the part on `tspan` belongs to the segment.
+  (when the transition was taken earlier than necessary); only the part on `tspan` belongs to the segment,
+- `input`: the input function `input(q, x, t)` given to `simulate`, or `nothing` if none was given.
 
-Calling `segment(t)` evaluates the state at time `t` (using the interpolation provided by the solver).
+Calling `segment(t)` evaluates the state at time `t` (using the interpolation provided by the solver), and
+[`input_value`](@ref)`(segment, t)` the input.
 """
-struct Segment{Q, T, S}
+struct Segment{Q, T, S, I}
     mode::Q
     tspan::Tuple{T, T}
     sol::S
+    input::I
 end
+
+Segment(mode, tspan, sol) = Segment(mode, tspan, sol, nothing)
 
 function (segment::Segment)(t::Real)
     t_start, t_stop = segment.tspan
@@ -67,6 +72,30 @@ end
 The states at the time instants given by [`times`](@ref).
 """
 state_values(segment::Segment) = [state_at(segment.sol, t) for t in times(segment)]
+
+"""
+    input_value(segment::Segment, t)
+    input_value(sol::HybridSolution, t)
+    input_value(sol::HybridSolution, t, j)
+
+The input at time `t` (within a segment, or in the solution after the last jump at `t`, or after exactly `j` jumps;
+see [`HybridSolution`](@ref)), computed by the input function given to `simulate` from the mode, the state and the
+time. A scalar input is returned as a vector with a single element.
+"""
+input_value(segment::Segment, t::Real) = input_of(segment, segment(t), t)
+
+"""
+    input_values(segment::Segment)
+
+The inputs at the time instants given by [`times`](@ref).
+"""
+input_values(segment::Segment) = [input_of(segment, state_at(segment.sol, t), t) for t in times(segment)]
+
+# The input in the mode of the segment for the state `x` at the time `t`.
+function input_of(segment::Segment, x, t)
+    isnothing(segment.input) && throw(ArgumentError("No input was given to the simulation."))
+    return input_vector(segment.input(segment.mode, x, t))
+end
 
 Base.show(io::IO, segment::Segment) =
     print(io, "Segment in the mode $(segment.mode) on [$(segment.tspan[1]), $(segment.tspan[2])]")
@@ -106,6 +135,7 @@ simulation stopped (see [`Termination`](@ref)).
 - `sol(t)` returns the state at time `t`. At a jump time, it is the state after the jump (after the last one if
   several jumps occur at the same time).
 - `sol(t, j)` returns the state at the hybrid time `(t, j)`, that is, at time `t` after exactly `j` jumps.
+- [`input_value`](@ref)`(sol, t)` and `input_value(sol, t, j)` return the input (if an input was given to `simulate`).
 
 # Accessors
 [`segments`](@ref), [`jumps`](@ref), [`termination`](@ref), [`visited_modes`](@ref), [`jump_times`](@ref),
@@ -115,8 +145,9 @@ simulation stopped (see [`Termination`](@ref)).
 `plot(sol; kwargs...)` (requires Plots.jl) plots the execution: each segment as a separate series, the jumps as dashed
 gray lines connecting the states before and after the jump. Further executions can be added to the same plot by
 `plot!`; the colors of the modes are then consistent. Keyword arguments:
-- `idxs`: the components of the state to plot against time: an integer, or a vector of integers (by default all of
-  them), or a tuple `(i, j)` for a phase portrait (the component `j` against the component `i`),
+- `variable=:state`: what to plot, the state (`:state`) or the input (`:input`, if an input was given to `simulate`),
+- `idxs`: the components of the state (or of the input) to plot against time: an integer, or a vector of integers (by
+  default all of them), or a tuple `(i, j)` for a phase portrait (the component `j` against the component `i`),
 - `color_by`: `:mode` (a color for each mode) or `:component` (a color for each component of the state). By default
   `:mode` if a single component is plotted or for a phase portrait, otherwise `:component`,
 - `show_jumps=true`: whether to plot the jumps,
@@ -136,17 +167,23 @@ struct HybridSolution{SG <: Segment, J <: Jump}
     end
 end
 
-function (sol::HybridSolution)(t::Real)
+(sol::HybridSolution)(t::Real) = segment_at(sol, t)(t)
+(sol::HybridSolution)(t::Real, j::Integer) = segment_at(sol, t, j)(t)
+input_value(sol::HybridSolution, t::Real) = input_value(segment_at(sol, t), t)
+input_value(sol::HybridSolution, t::Real, j::Integer) = input_value(segment_at(sol, t, j), t)
+
+# The segment containing the time `t` (the last one if `t` is a jump time), or the one after exactly `j` jumps.
+function segment_at(sol::HybridSolution, t)
     k = findlast(segment -> segment.tspan[1] <= t, sol.segments)
     (isnothing(k) || t > sol.segments[end].tspan[2]) &&
         throw(DomainError(t, "The time is outside the time span $(tspan(sol)) of the solution."))
-    return sol.segments[k](t)
+    return sol.segments[k]
 end
 
-function (sol::HybridSolution)(t::Real, j::Integer)
+function segment_at(sol::HybridSolution, t, j)
     0 <= j <= length(sol.jumps) ||
         throw(DomainError(j, "The number of jumps must be between 0 and $(length(sol.jumps))."))
-    return sol.segments[j + 1](t)
+    return sol.segments[j + 1]
 end
 
 """
