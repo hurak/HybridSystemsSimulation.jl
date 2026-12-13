@@ -1,6 +1,7 @@
 using HybridSystemsSimulation
 using HybridSystems, MathematicalSystems, LazySets
 using Random
+using LinearAlgebra: norm
 using Test
 
 # The thermostat: mode 1 = on (heating), mode 2 = off (cooling).
@@ -101,6 +102,23 @@ heating_time(a, b) = 10 * log((50 - a) / (50 - b))
         @test jump_times(sol)[2] ≈ t1 + 2e * t1 atol = 1e-6
         @test all(<(t_zeno), jump_times(sol))
         @test jumps(sol)[1].state_after[2] ≈ e * sqrt(2g) atol = 1e-6
+    end
+
+    @testset "Large states: no false blocking" begin
+        # Switching between two stable modes, with the state spiralling out (|x| ≈ 2e4 at t = 0.6). The guards are
+        # complementary to the invariants, so a transition must be enabled whenever the state leaves an invariant,
+        # even though the interpolated states differ from the saved ones by rounding errors larger than the tolerance.
+        automaton = GraphAutomaton(2)
+        add_transition!(automaton, 1, 2, 1)
+        add_transition!(automaton, 2, 1, 2)
+        modes = [ConstrainedLinearContinuousSystem([-1.0 -100.0; 10.0 -1.0], HalfSpace([-0.2, -1.0], 0.0)),
+                 ConstrainedLinearContinuousSystem([-1.0 10.0; -100.0 -1.0], HalfSpace([5.0, -1.0], 0.0))]
+        resets = [ConstrainedIdentityMap(2, HalfSpace([0.2, 1.0], 0.0)), ConstrainedIdentityMap(2, HalfSpace([-5.0, 1.0], 0.0))]
+        H = HybridSystem(automaton, modes, resets, [AutonomousSwitching()])
+        sol = simulate(H, 1, [1.0, 0.0], 0.7)
+        @test termination(sol) == Termination.FinalTime
+        @test length(jumps(sol)) >= 12
+        @test norm(final_state(sol)) > 1e4
     end
 
     @testset "Arguments" begin

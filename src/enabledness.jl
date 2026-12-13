@@ -33,7 +33,7 @@ intervals `(a, b)`, possibly degenerate (`a == b`).
 """
 function enabling_windows(H, q, sol, tspan; tol=1e-8, interp_points=10)
     ts = sample_times(sol, tspan, interp_points)
-    xs = sol.(ts)
+    xs = [state_at(sol, t) for t in ts]
     windows = reduce(vcat, (windows_in(membership(guard_set(H, tr); tol), sol, ts, xs) for tr in out_transitions(H, q));
                      init=Tuple{eltype(ts), eltype(ts)}[])
     return merge_windows(windows)
@@ -80,7 +80,7 @@ function boundary(isin, sol, t_in, t_out)
     while true
         t_mid = (t_in + t_out) / 2
         (t_mid == t_in || t_mid == t_out) && return t_in
-        isin(sol(t_mid)) ? (t_in = t_mid) : (t_out = t_mid)
+        isin(state_at(sol, t_mid)) ? (t_in = t_mid) : (t_out = t_mid)
     end
 end
 

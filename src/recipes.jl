@@ -30,7 +30,7 @@
     labeled = Set{Any}()                                    # Modes or components already in the legend.
     for segment in sol.segments
         ts = plot_times(segment, plotdensity, t_stop - t_start)
-        xs = segment.sol.(ts)
+        xs = [state_at(segment.sol, t) for t in ts]
         for (k, i) in enumerate(phase ? components[1:1] : components)
             key = color_by == :mode ? (:mode, segment.mode) : (:component, i)
             @series begin

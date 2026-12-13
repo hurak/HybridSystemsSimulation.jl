@@ -76,7 +76,7 @@ function simulate(H, q0, x0, tspan; transition_timing::AbstractTransitionTiming=
         end
 
         # Which transition to take, and the jump.
-        x_before = sol(τ)
+        x_before = state_at(sol, τ)
         enabled = enabled_transitions(H, q, x_before; tol)
         isempty(enabled) && error("No transition is enabled at the chosen time t = $τ in the mode $q. This should not " *
                                   "happen; please report it.")

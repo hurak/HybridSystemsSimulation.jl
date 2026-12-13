@@ -16,6 +16,16 @@ module Termination
 @enum T FinalTime Blocked MaxJumps
 end
 
+# The state given by the solution `sol` of an ODE at the time `t`. At the first and the last time of the solution, the
+# saved states are returned rather than the interpolated ones: the interpolation may differ from them by rounding errors
+# (relative to the magnitude of the state), and the last saved state is the one at which the integration stopped (e.g.
+# when leaving the invariant), which must be used for the decision about the transitions.
+function state_at(sol, t)
+    t == sol.t[end] && return sol.u[end]
+    t == sol.t[1] && return sol.u[1]
+    return sol(t)
+end
+
 """
     Segment
 
@@ -38,7 +48,7 @@ end
 function (segment::Segment)(t::Real)
     t_start, t_stop = segment.tspan
     t_start <= t <= t_stop || throw(DomainError(t, "The time is outside the time span $(segment.tspan) of the segment."))
-    return segment.sol(t)
+    return state_at(segment.sol, t)
 end
 
 """
@@ -56,7 +66,7 @@ end
 
 The states at the time instants given by [`times`](@ref).
 """
-state_values(segment::Segment) = segment.sol.(times(segment))
+state_values(segment::Segment) = [state_at(segment.sol, t) for t in times(segment)]
 
 Base.show(io::IO, segment::Segment) =
     print(io, "Segment in the mode $(segment.mode) on [$(segment.tspan[1]), $(segment.tspan[2])]")
