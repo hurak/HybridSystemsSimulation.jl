@@ -25,6 +25,7 @@ makedocs(;
             "Switching between unstable modes" => "examples/switching_unstable_modes.md",
             "DC-DC boost converter" => "examples/boost_converter.md",
             "Pendulum swing-up" => "examples/pendulum_swingup.md",
+            "Heating and cooling of a room" => "examples/heating_cooling.md",
         ],
         "Reference" => "reference.md",
     ],
