@@ -19,6 +19,7 @@ makedocs(;
         "Getting started" => "getting_started.md",
         "Examples" => [
             "Thermostat" => "examples/thermostat.md",
+            "Water tank" => "examples/water_tank.md",
             "Bouncing ball" => "examples/bouncing_ball.md",
             "Rimless wheel" => "examples/rimless_wheel.md",
             "Switching between stable modes" => "examples/switching_stable_modes.md",
