@@ -1,6 +1,6 @@
 name = "HybridSystemsSimulation"
 uuid = "12a46da6-0884-4e51-bf49-f2eb96bd2df1"
-version = "1.0.0-DEV"
+version = "0.1.0"
 authors = ["Zdeněk Hurák <hurak@fel.cvut.cz>"]
 
 [deps]
