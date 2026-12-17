@@ -137,7 +137,7 @@ The input constraints (the set ``U`` of the systems with input constraints) are 
 
 ## External events
 
-Besides the (continuous) inputs `u` entering the dynamics, a hybrid automaton can have inputs of another kind: external *events*, such as pressing a button. They are discrete inputs – each is given by a name and the time at which it occurs – and they trigger transitions. In the textbook definition, the transitions are labelled by the events from some set (an alphabet) ``\Sigma``, e.g. ``(\mathrm{off}, \mathrm{press}, \mathrm{dim}) \in \mathcal{E}``; a transition is taken when its event occurs and its guard holds.
+Besides the (continuous) inputs `u` entering the dynamics, a hybrid automaton can have inputs of another kind: external *events*, such as pressing a button. They are discrete inputs – each is given by a name and the time at which it occurs – and they trigger transitions. In the textbook definition, the transitions are labelled by the events – also *symbols* – from some set (an alphabet) ``\Sigma``, e.g. ``(\mathrm{off}, \mathrm{press}, \mathrm{dim}) \in \mathcal{E}``; a transition is taken when its event occurs and its guard holds.
 
 The transitions triggered by events are declared by their event names, given by the vector `H.ext[:events]` (the extension field of the `HybridSystem`), indexed like the reset maps (by the labels of the transitions given to `add_transition!`), with `nothing` for the transitions triggered by their guards only (the autonomous ones, as all transitions so far). The labels of the transitions themselves cannot serve as event names: in HybridSystems.jl they index the reset maps (and the guards), hence transitions with the same event but different guards or resets need different labels.
 
