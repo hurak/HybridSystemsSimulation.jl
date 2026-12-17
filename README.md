@@ -18,6 +18,7 @@ HybridSystems.jl provides the data structures for hybrid automata, with the dyna
 - Accurate switching times: leaving an invariant is found by the event detection of the ODE solver, the times at which the guards hold by bisection on the interpolated solution (no fixed time step).
 - Explicit resolution of nondeterminism (overlapping invariants and guards): when to take a transition (`Earliest`, `Latest`, `RandomTime`) and which one (`FirstTransition`, `RandomTransition`).
 - Systems with inputs (e.g. control inputs), given by a single function `input(q, x, t)` of the mode, the state and the time.
+- Transitions triggered by external events (e.g. pressing a button), given as a sequence of pairs `(time, event)`.
 - Any ODE solver for SciMLBase.jl (`Tsit5` by default).
 - Detection of blocking and Zeno behavior.
 - Plot recipes for Plots.jl: time plots colored by mode, phase portraits, jumps.

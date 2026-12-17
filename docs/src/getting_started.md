@@ -135,6 +135,56 @@ input_value(sol_u, 10.0)
 
 The input constraints (the set ``U`` of the systems with input constraints) are not enforced by the simulation, but checked at the time steps of the solver; a violation is reported by a warning. If the reset maps have inputs (such as `ConstrainedLinearControlMap`), they are applied to the state and the input just before the jump. A discontinuous input signal should be accompanied by the times of its discontinuities passed to the solver (the keyword argument `tstops`), for the accuracy of the solution. The [Pendulum swing-up](@ref) example shows a hybrid controller.
 
+## External events
+
+Besides the (continuous) inputs `u` entering the dynamics, a hybrid automaton can have inputs of another kind: external *events*, such as pressing a button. They are discrete inputs – each is given by a name and the time at which it occurs – and they trigger transitions. In the textbook definition, the transitions are labelled by the events from some set (an alphabet) ``\Sigma``, e.g. ``(\mathrm{off}, \mathrm{press}, \mathrm{dim}) \in \mathcal{E}``; a transition is taken when its event occurs and its guard holds.
+
+The transitions triggered by events are declared by their event names, given by the vector `H.ext[:events]` (the extension field of the `HybridSystem`), indexed like the reset maps (by the labels of the transitions given to `add_transition!`), with `nothing` for the transitions triggered by their guards only (the autonomous ones, as all transitions so far). The labels of the transitions themselves cannot serve as event names: in HybridSystems.jl they index the reset maps (and the guards), hence transitions with the same event but different guards or resets need different labels.
+
+For example, the thermostat above with a button `toggle` overriding the automatic control: pressing it switches the heating off at any temperature, and on if the temperature is not above 20 °C (the invariant of the mode `on`):
+
+```@example getting_started
+automaton_e = GraphAutomaton(2)
+add_transition!(automaton_e, 1, 2, 1)                   # Transition 1: on -> off (autonomous)
+add_transition!(automaton_e, 2, 1, 2)                   # Transition 2: off -> on (autonomous)
+add_transition!(automaton_e, 1, 2, 3)                   # Transition 3: on -> off by the button
+add_transition!(automaton_e, 2, 1, 4)                   # Transition 4: off -> on by the button
+toggle_off = ConstrainedIdentityMap(1, Universe(1))                        # any x
+toggle_on = ConstrainedIdentityMap(1, HalfSpace([1.0], 20.0))              # x ≤ 20
+H_e = HybridSystem(automaton_e, [mode(H, 1), mode(H, 2)], [on2off, off2on, toggle_off, toggle_on],  # modes of H
+                   [AutonomousSwitching(), AutonomousSwitching(), ControlledSwitching(), ControlledSwitching()])
+H_e.ext[:events] = [nothing, nothing, :toggle, :toggle]
+nothing # hide
+```
+
+(The `switchings` describe the nature of the transitions for the readers of the model; the simulation uses only the event names.) The events are given to [`simulate`](@ref) by the keyword argument `events` as a *timed word*, a vector of pairs `(time, event)` sorted by time, or as one vector of times per event, e.g. `(toggle=[0.5, 1.5, 12.0, 20.0],)`:
+
+```@example getting_started
+sol_e = simulate(H_e, 2, [22.0], 30.0; events=[(0.5, :toggle), (1.5, :toggle), (12.0, :toggle), (20.0, :toggle)])
+```
+
+Each jump records the event that triggered it (`nothing` for the autonomous ones):
+
+```@example getting_started
+[(jump.time, jump.event) for jump in jumps(sol_e)][1:4]
+```
+
+The press at ``t = 0.5`` came when the temperature was still above 20 °C, so the guard of the transition was false. Such an event is ignored, as by the real system (a press of a button that does nothing), but it is recorded, which helps when studying an execution:
+
+```@example getting_started
+ignored_events(sol_e)
+```
+
+The rules:
+
+- At the time of an event, a transition triggered by it is taken if its guard holds; if several are enabled, `transition_choice` decides. The `transition_timing` applies only to the autonomous transitions. An event that triggers no transition is ignored (and recorded).
+- Each event triggers at most one jump. Simultaneous events are processed one by one in their order in `events`, each in the mode current at that moment.
+- If an autonomous transition and an event occur at the same time, the autonomous transition is taken first, and the event is then processed in the mode it leads to.
+- Events before the initial time, and at or after the final time, are not processed.
+- The times of the events are given to the solver as stops (`tstops`), hence the jumps occur exactly at these times.
+
+In the plots, the events are marked (see below).
+
 ## Plotting
 
 With [Plots.jl](https://github.com/JuliaPlots/Plots.jl) loaded, a solution can be plotted by `plot` (and added to an existing plot by `plot!`). The segments are colored by the mode, the jumps are shown as dashed gray lines:
@@ -150,6 +200,12 @@ The input (of a simulation with an input, see [Inputs](@ref)) is plotted with `v
 
 ```@example getting_started
 plot(sol_u; variable=:input, lw=2, xlabel="Time (s)", ylabel="Heating power")
+```
+
+The external events (of a simulation with events, see [External events](@ref)) are marked by filled markers at the jumps they triggered, and by hollow gray ones where they were ignored (each event name by its own marker shape; `show_events=false` hides them):
+
+```@example getting_started
+plot(sol_e; lw=2, mode_labels=["on", "off"], xlabel="Time (s)", ylabel="Temperature (°C)", legend=:topright)
 ```
 
 ## Solver options

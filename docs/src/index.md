@@ -16,6 +16,7 @@ HybridSystems.jl provides the data structures for hybrid automata (with the dyna
 - **Any ODE solver** for [SciMLBase.jl](https://github.com/SciML/SciMLBase.jl) (from [OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) and other packages) can be used; `Tsit5` is the default.
 - **Detection of blocking and Zeno behavior**, reported as the reason of [`Termination`](@ref).
 - **Inputs.** The systems in the modes (and the reset maps) can have inputs, given by a single function of the mode, the state and the time: a state feedback, an open-loop signal, or both.
+- **External events.** Transitions triggered by events from the environment (such as pressing a button), given as a timed word, a sequence of pairs `(time, event)`; events that trigger no transition are ignored, but recorded.
 - **Plotting** with [Plots.jl](https://github.com/JuliaPlots/Plots.jl): time plots colored by mode, phase portraits, jumps.
 
 ## Where to go next
