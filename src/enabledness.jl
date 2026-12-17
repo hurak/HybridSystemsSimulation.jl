@@ -13,28 +13,30 @@
 # (as in any event detection based on sampling).
 
 """
-    enabled_transitions(H, q, x; tol=1e-8)
+    enabled_transitions(H, q, x; tol=1e-8, candidates=out_transitions(H, q))
 
 The outgoing transitions of the mode `q` of the hybrid system `H` whose guards contain the state `x` (up to the
 tolerance `tol`), sorted by their labels (the symbols given to `add_transition!`, see `symbol` in HybridSystems.jl).
-Transitions with equal labels keep the order given by `out_transitions`.
+Transitions with equal labels keep the order given by `out_transitions`. Only the `candidates` are considered (e.g. the
+autonomous transitions, or those triggered by a given event).
 """
-function enabled_transitions(H, q, x; tol=1e-8)
-    enabled = [tr for tr in out_transitions(H, q) if isinside(x, guard_set(H, tr); tol)]
+function enabled_transitions(H, q, x; tol=1e-8, candidates=out_transitions(H, q))
+    enabled = [tr for tr in candidates if isinside(x, guard_set(H, tr); tol)]
     return sort!(enabled; by=tr -> symbol(H, tr))         # The default sorting algorithm is stable.
 end
 
 """
-    enabling_windows(H, q, sol, tspan; tol=1e-8, interp_points=10)
+    enabling_windows(H, q, sol, tspan; tol=1e-8, interp_points=10, candidates=out_transitions(H, q))
 
 The time intervals within `tspan = (t_start, t_stop)` during which some outgoing transition of the mode `q` of the
 hybrid system `H` is enabled along the solution `sol` (as returned by the ODE solver), as a sorted vector of disjoint
-intervals `(a, b)`, possibly degenerate (`a == b`).
+intervals `(a, b)`, possibly degenerate (`a == b`). Only the `candidates` are considered (e.g. the autonomous
+transitions).
 """
-function enabling_windows(H, q, sol, tspan; tol=1e-8, interp_points=10)
+function enabling_windows(H, q, sol, tspan; tol=1e-8, interp_points=10, candidates=out_transitions(H, q))
     ts = sample_times(sol, tspan, interp_points)
     xs = [state_at(sol, t) for t in ts]
-    windows = reduce(vcat, (windows_in(membership(guard_set(H, tr); tol), sol, ts, xs) for tr in out_transitions(H, q));
+    windows = reduce(vcat, (windows_in(membership(guard_set(H, tr); tol), sol, ts, xs) for tr in candidates);
                      init=Tuple{eltype(ts), eltype(ts)}[])
     return merge_windows(windows)
 end

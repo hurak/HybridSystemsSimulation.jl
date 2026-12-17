@@ -170,7 +170,8 @@ simulation stopped (see [`Termination`](@ref)), and the external events that tri
 
 # Accessors
 [`segments`](@ref), [`jumps`](@ref), [`termination`](@ref), [`ignored_events`](@ref), [`visited_modes`](@ref),
-[`jump_times`](@ref), [`final_mode`](@ref), [`final_state`](@ref). Iterating over the solution iterates over its segments.
+[`jump_times`](@ref), [`final_mode`](@ref), [`final_state`](@ref). Iterating over the solution iterates over its
+segments.
 
 # Plotting
 `plot(sol; kwargs...)` (requires Plots.jl) plots the execution: each segment as a separate series, the jumps as dashed
@@ -297,7 +298,8 @@ Base.eltype(::Type{<:HybridSolution{SG}}) where {SG} = SG
 
 function Base.show(io::IO, sol::HybridSolution)
     t_start, t_stop = tspan(sol)
-    print(io, "HybridSolution on [$t_start, $t_stop]: $(length(sol.segments)) segment(s), $(length(sol.jumps)) jump(s), ")
+    print(io, "HybridSolution on [$t_start, $t_stop]: $(length(sol.segments)) segment(s), ",
+          "$(length(sol.jumps)) jump(s), ")
     isempty(sol.ignored_events) || print(io, "$(length(sol.ignored_events)) ignored event(s), ")
     print(io, "termination: $(sol.termination)")
 end

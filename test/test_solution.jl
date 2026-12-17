@@ -47,7 +47,8 @@ using Test
         @test !occursin("event", sprint(show, js[1]))
         jump_press = Jump(1.0, :tr12, 1, 2, x1, x1 .+ 1, :press)
         @test jump_press.event == :press
-        @test sprint(show, jump_press) == "Jump at t = 1.0 from the mode 1 to the mode 2: $(x1) → $(x1 .+ 1) (event :press)"
+        @test sprint(show, jump_press) ==
+              "Jump at t = 1.0 from the mode 1 to the mode 2: $(x1) → $(x1 .+ 1) (event :press)"
 
         # No ignored events by default.
         @test isempty(ignored_events(sol))

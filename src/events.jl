@@ -40,6 +40,11 @@ function event_names(H)
     return names
 end
 
+# The outgoing transitions of the mode `q` that are autonomous (not triggered by an event), and those triggered by the
+# event `event`.
+autonomous_transitions(H, q) = [tr for tr in out_transitions(H, q) if isnothing(event_name(H, tr))]
+event_transitions(H, q, event) = [tr for tr in out_transitions(H, q) if isequal(event_name(H, tr), event)]
+
 # The names of the events triggering some transition of `H` (the alphabet of the events), in the order of the symbols.
 function event_alphabet(H)
     names = event_names(H)
@@ -87,7 +92,8 @@ function timed_word(events)
         (event isa Union{Tuple, Pair} && length(event) == 2) ||
             throw(ArgumentError("Each event must be a pair (time, event), got $event."))
         t, name = first(event), last(event)
-        (t isa Real && isfinite(t)) || throw(ArgumentError("The time of an event must be a finite real number, got $t."))
+        (t isa Real && isfinite(t)) ||
+            throw(ArgumentError("The time of an event must be a finite real number, got $t."))
         isnothing(name) && throw(ArgumentError("The name of an event must not be nothing (at t = $t)."))
         (float(t), name)
     end

@@ -21,8 +21,25 @@ the reset maps) are not enforced, but checked at the time steps of the solver (a
 reported by a warning. A discontinuous input signal should be accompanied by the times of the discontinuities given
 to the solver as `tstops` (or `d_discontinuities`), for the accuracy of the solution.
 
+# Events
+Transitions may be triggered by external events (e.g. pressing a button). The name of the event triggering a
+transition is given by `H.ext[:events]` (see [`event_name`](@ref)), and the events by the keyword argument `events`, a
+timed word: a vector of pairs `(time, event)` sorted by time, e.g. `[(1.0, :press), (2.5, :press)]`, or one vector of
+times per event, e.g. `(press=[1.0, 2.5], reset=[3.0])`. At the time of an event, a transition triggered by it is taken
+if its guard holds (if several do, `transition_choice` decides); `transition_timing` applies only to the autonomous
+transitions. An event that triggers no transition (none with this event leaves the current mode, or their guards are
+false) is ignored, but recorded in the solution (see [`ignored_events`](@ref)). Further rules:
+- each event triggers at most one jump (a transition taken by an event does not trigger another one at the same time),
+- simultaneous events are processed in their order in `events`, each in the mode current at that moment,
+- if an autonomous transition and an event occur at the same time, the autonomous transition is taken first, and the
+  event is processed in the mode it leads to,
+- events before the initial time are not processed, nor are events at or after the final time (no transition is taken
+  at the final time), and these are not recorded,
+- the times of the events are given to the solver as stops (`tstops`), hence the states at these times are exact.
+
 # Keyword arguments
 - `input=nothing`: the input function `input(q, x, t)` (see above), needed only for systems with inputs,
+- `events=nothing`: the external events (see above), needed only for transitions triggered by events,
 - `transition_timing=Earliest()`: when to take a transition (see [`AbstractTransitionTiming`](@ref)),
 - `transition_choice=FirstTransition()`: which transition to take if several are enabled
   (see [`AbstractTransitionChoice`](@ref)),
@@ -49,18 +66,24 @@ sol = simulate(H, 1, [18.0], 30.0)                                     # determi
 sol = simulate(H, 1, [18.0], 30.0; transition_timing=Latest())         # as late as possible
 sol = simulate(H, 1, [18.0], 30.0; transition_timing=RandomTime(Xoshiro(1)), transition_choice=RandomTransition())
 sol = simulate(H, 1, [0.0, 0.0], 10.0; input=(q, x, t) -> q == 1 ? -x[1] : sin(t))   # with inputs
+sol = simulate(H, 1, [0.0], 10.0; events=[(1.0, :press), (2.5, :press), (6.0, :press)])     # with events
 ```
 """
-function simulate(H, q0, x0, tspan; input=nothing, transition_timing::AbstractTransitionTiming=Earliest(),
-                  transition_choice::AbstractTransitionChoice=FirstTransition(), maxjumps::Integer=1000, tol=1e-8,
+function simulate(H, q0, x0, tspan; input=nothing, events=nothing,
+                  transition_timing::AbstractTransitionTiming=Earliest(), transition_choice::AbstractTransitionChoice=FirstTransition(), maxjumps::Integer=1000, tol=1e-8,
                   interp_points::Integer=10, verbose::Bool=true, alg=Tsit5(), abstol=1e-10, reltol=1e-10,
                   solver_kwargs...)
     t_start, t_final = tspan isa Real ? (zero(float(tspan)), float(tspan)) : float.(promote(tspan...))
     t_start <= t_final || throw(ArgumentError("The final time must not precede the initial time, got $tspan."))
     q0 in states(H) || throw(ArgumentError("The initial mode $q0 is not a mode of the hybrid system."))
+    check_event_names(H)
+    word = timed_word(events)
+    check_events(H, word)
 
     q, x, t = q0, float.(collect(x0)), t_start
     segments, jumps = Segment[], Jump[]
+    ignored = IgnoredEvent[]
+    k = something(findfirst(event -> first(event) >= t_start, word), length(word) + 1)   # the next pending event
     termination = Termination.FinalTime
     violation = nothing                                   # The first violation of the input constraints found.
     while true
@@ -69,16 +92,38 @@ function simulate(H, q0, x0, tspan; input=nothing, transition_timing::AbstractTr
             "The initial state is not in the invariant of the initial mode $q." :
             "The state after the jump at t = $t is not in the invariant of the mode $q."))
 
-        # Flow until the state is about to leave the invariant (forced) or until the final time.
+        # Flow until the state is about to leave the invariant (forced) or until the final time. The times of the
+        # pending events are stops of the solver, so that the states at these times are exact.
         mode_input = isnothing(input) ? nothing : let q = q; (x, t) -> input(q, x, t) end
-        sol, forced = flow(sys, x, (t, t_final); input=mode_input, alg, tol, abstol, reltol, solver_kwargs...)
+        kwargs = with_event_stops(solver_kwargs, word, k, t, t_final)
+        sol, forced = flow(sys, x, (t, t_final); input=mode_input, alg, tol, abstol, reltol, kwargs...)
         t_end = sol.t[end]
 
-        # When to take a transition (if at all): `nothing` means staying in the mode until the end of the flow.
-        windows = enabling_windows(H, q, sol, (t, t_end); tol, interp_points)
+        # When to take an autonomous transition (if at all): `nothing` means staying in the mode until the end of the
+        # flow.
+        autonomous = autonomous_transitions(H, q)
+        windows = enabling_windows(H, q, sol, (t, t_end); tol, interp_points, candidates=autonomous)
         τ = transition_time(transition_timing, windows, forced)
         if !isnothing(τ) && τ >= t_final                  # No transitions at the final time itself.
             τ = nothing
+        end
+
+        # The first effective event (one enabling a transition) before τ, or before the end of the flow. An event at
+        # the time τ itself is processed after the autonomous transition, in the new mode. The events before the
+        # effective one are ignored (and recorded).
+        event, enabled = nothing, nothing
+        while k <= length(word)
+            t_event, name = word[k]
+            (t_event >= t_final || t_event > t_end || (!isnothing(τ) && t_event >= τ)) && break
+            x_event = state_at(sol, t_event)
+            enabled = enabled_transitions(H, q, x_event; tol, candidates=event_transitions(H, q, name))
+            if isempty(enabled)
+                push!(ignored, IgnoredEvent(t_event, name, q, x_event))
+                k += 1
+            else
+                τ, event = t_event, name
+                break
+            end
         end
 
         push!(segments, Segment(q, (t, something(τ, t_end)), sol, input))
@@ -96,9 +141,13 @@ function simulate(H, q0, x0, tspan; input=nothing, transition_timing::AbstractTr
 
         # Which transition to take, and the jump.
         x_before = state_at(sol, τ)
-        enabled = enabled_transitions(H, q, x_before; tol)
-        isempty(enabled) && error("No transition is enabled at the chosen time t = $τ in the mode $q. This should not " *
-                                  "happen; please report it.")
+        if isnothing(event)
+            enabled = enabled_transitions(H, q, x_before; tol, candidates=autonomous)
+            isempty(enabled) && error("No transition is enabled at the chosen time t = $τ in the mode $q. This " *
+                                      "should not happen; please report it.")
+        else
+            k += 1                                        # The event is consumed by the jump.
+        end
         transition = choose_transition(transition_choice, enabled)
         reset = resetmap(H, transition)
         u = hasinputs(reset) && !isnothing(input) ? input_vector(input(q, x_before, τ)) : nothing
@@ -108,7 +157,7 @@ function simulate(H, q0, x0, tspan; input=nothing, transition_timing::AbstractTr
         end
         x_after = apply_reset(H, transition, x_before, u)
         q_next = target(H, transition)
-        push!(jumps, Jump(τ, transition, q, q_next, x_before, x_after))
+        push!(jumps, Jump(τ, transition, q, q_next, x_before, x_after, event))
         q, x, t = q_next, x_after, τ
     end
 
@@ -123,7 +172,16 @@ function simulate(H, q0, x0, tspan; input=nothing, transition_timing::AbstractTr
         @warn "The input u = $u at t = $τ violates the input constraints of $where (the first violation found; the " *
               "inputs are checked at the time steps of the solver and at the jumps)."
     end
-    return HybridSolution(narrow(segments), narrow(jumps), termination)
+    return HybridSolution(narrow(segments), narrow(jumps), termination, narrow(ignored))
+end
+
+# The solver options with the times of the pending events (from the `k`-th one on) within `(t, t_final)` added to the
+# stops of the solver (`tstops`, merged with those given by the user, if any).
+function with_event_stops(solver_kwargs, word, k, t, t_final)
+    event_stops = [t_event for (t_event, _) in @view(word[k:end]) if t < t_event < t_final]
+    isempty(event_stops) && return solver_kwargs
+    user_stops = haskey(solver_kwargs, :tstops) ? collect(solver_kwargs[:tstops]) : Float64[]
+    return (; solver_kwargs..., tstops=sort!(vcat(user_stops, event_stops)))
 end
 
 # The vector with the narrowest common element type of its elements (the vector itself if empty).
