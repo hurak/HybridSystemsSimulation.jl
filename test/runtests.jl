@@ -5,6 +5,7 @@ using Test
     include("test_semantics.jl")
     include("test_sets.jl")
     include("test_dynamics.jl")
+    include("test_events.jl")
     include("test_flow.jl")
     include("test_enabledness.jl")
     include("test_solution.jl")
