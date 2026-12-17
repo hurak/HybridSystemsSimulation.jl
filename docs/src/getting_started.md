@@ -183,7 +183,7 @@ The rules:
 - Events before the initial time, and at or after the final time, are not processed.
 - The times of the events are given to the solver as stops (`tstops`), hence the jumps occur exactly at these times.
 
-In the plots, the events are marked (see below).
+In the plots, the events are marked (see below). A complete example is the [Button-controlled LED](@ref), whose transitions are all triggered by events.
 
 ## Plotting
 
