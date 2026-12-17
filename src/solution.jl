@@ -109,27 +109,58 @@ A (discrete) transition of the automaton taken at a given time.
 - `time`: the time of the jump,
 - `transition`: the transition (as defined by the automaton in HybridSystems.jl),
 - `source`, `target`: the modes before and after the jump,
-- `state_before`, `state_after`: the continuous states before and after applying the reset map.
+- `state_before`, `state_after`: the continuous states before and after applying the reset map,
+- `event`: the name of the external event that triggered the transition, or `nothing` for an autonomous transition
+  (see [`event_name`](@ref)).
 """
-struct Jump{T, R, Q, X}
+struct Jump{T, R, Q, X, E}
     time::T
     transition::R
     source::Q
     target::Q
     state_before::X
     state_after::X
+    event::E
 end
 
-Base.show(io::IO, jump::Jump) =
+Jump(time, transition, source, target, state_before, state_after) =
+    Jump(time, transition, source, target, state_before, state_after, nothing)
+
+function Base.show(io::IO, jump::Jump)
     print(io, "Jump at t = $(jump.time) from the mode $(jump.source) to the mode $(jump.target): ",
           "$(jump.state_before) → $(jump.state_after)")
+    isnothing(jump.event) || print(io, " (event $(repr(jump.event)))")
+end
+
+"""
+    IgnoredEvent
+
+An external event that triggered no transition, because no transition with this event leaves the current mode, or
+because the guards of all of them were false at the time of the event (see [`ignored_events`](@ref)).
+
+# Fields
+- `time`: the time of the event,
+- `event`: the name of the event,
+- `mode`, `state`: the mode and the continuous state at the time of the event.
+"""
+struct IgnoredEvent{T, E, Q, X}
+    time::T
+    event::E
+    mode::Q
+    state::X
+end
+
+Base.show(io::IO, ignored::IgnoredEvent) =
+    print(io, "Event $(repr(ignored.event)) at t = $(ignored.time) ignored in the mode $(ignored.mode) at the state ",
+          "$(ignored.state)")
 
 """
     HybridSolution
 
 A single execution (run) of a hybrid automaton, as returned by `simulate`: the segments of continuous evolution
-(one per visited mode) interleaved with jumps, `segments[k]` → `jumps[k]` → `segments[k+1]`, and the reason why the
-simulation stopped (see [`Termination`](@ref)).
+(one per visited mode) interleaved with jumps, `segments[k]` → `jumps[k]` → `segments[k+1]`, the reason why the
+simulation stopped (see [`Termination`](@ref)), and the external events that triggered no transition (see
+[`IgnoredEvent`](@ref)).
 
 # Evaluation
 - `sol(t)` returns the state at time `t`. At a jump time, it is the state after the jump (after the last one if
@@ -138,8 +169,8 @@ simulation stopped (see [`Termination`](@ref)).
 - [`input_value`](@ref)`(sol, t)` and `input_value(sol, t, j)` return the input (if an input was given to `simulate`).
 
 # Accessors
-[`segments`](@ref), [`jumps`](@ref), [`termination`](@ref), [`visited_modes`](@ref), [`jump_times`](@ref),
-[`final_mode`](@ref), [`final_state`](@ref). Iterating over the solution iterates over its segments.
+[`segments`](@ref), [`jumps`](@ref), [`termination`](@ref), [`ignored_events`](@ref), [`visited_modes`](@ref),
+[`jump_times`](@ref), [`final_mode`](@ref), [`final_state`](@ref). Iterating over the solution iterates over its segments.
 
 # Plotting
 `plot(sol; kwargs...)` (requires Plots.jl) plots the execution: each segment as a separate series, the jumps as dashed
@@ -158,14 +189,18 @@ gray lines connecting the states before and after the jump. Further executions c
 
 All the other attributes of Plots.jl (e.g. `linewidth`, `xlabel`, `label`) can be used too.
 """
-struct HybridSolution{SG <: Segment, J <: Jump}
+struct HybridSolution{SG <: Segment, J <: Jump, IE <: IgnoredEvent}
     segments::Vector{SG}
     jumps::Vector{J}
     termination::Termination.T
-    function HybridSolution(segments::Vector{SG}, jumps::Vector{J}, termination::Termination.T) where {SG, J}
+    ignored_events::Vector{IE}
+    function HybridSolution(segments::Vector{SG}, jumps::Vector{J}, termination::Termination.T,
+                            ignored_events::Vector{IE}=IgnoredEvent[]) where {SG, J, IE}
         length(segments) == length(jumps) + 1 ||
             throw(ArgumentError("The number of segments must be the number of jumps plus one."))
-        return new{SG, J}(segments, jumps, termination)
+        issorted(ignored_events; by=ignored -> ignored.time) ||
+            throw(ArgumentError("The ignored events must be sorted by time."))
+        return new{SG, J, IE}(segments, jumps, termination, ignored_events)
     end
 end
 
@@ -208,6 +243,15 @@ jumps(sol::HybridSolution) = sol.jumps
 The reason why the simulation stopped (see [`Termination`](@ref)).
 """
 termination(sol::HybridSolution) = sol.termination
+
+"""
+    ignored_events(sol::HybridSolution)
+
+The external events that triggered no transition, in the order of their times (see [`IgnoredEvent`](@ref)). They are
+ignored by the simulation, as by the physical system (a press of a button that does nothing), but recorded for
+studying the execution.
+"""
+ignored_events(sol::HybridSolution) = sol.ignored_events
 
 """
     visited_modes(sol::HybridSolution)
@@ -253,6 +297,7 @@ Base.eltype(::Type{<:HybridSolution{SG}}) where {SG} = SG
 
 function Base.show(io::IO, sol::HybridSolution)
     t_start, t_stop = tspan(sol)
-    print(io, "HybridSolution on [$t_start, $t_stop]: $(length(sol.segments)) segment(s), $(length(sol.jumps)) jump(s), ",
-        "termination: $(sol.termination)")
+    print(io, "HybridSolution on [$t_start, $t_stop]: $(length(sol.segments)) segment(s), $(length(sol.jumps)) jump(s), ")
+    isempty(sol.ignored_events) || print(io, "$(length(sol.ignored_events)) ignored event(s), ")
+    print(io, "termination: $(sol.termination)")
 end

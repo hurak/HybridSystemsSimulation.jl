@@ -40,4 +40,26 @@ using Test
     @test occursin("2 segment(s), 1 jump(s)", sprint(show, sol))                   # also in print/println
     @test sprint(show, js[1]) == "Jump at t = 1.0 from the mode 1 to the mode 2: $(x1) → $(x1 .+ 1)"
     @test sprint(show, segs[1]) == "Segment in the mode 1 on [0.0, 1.0]"
+
+    @testset "Events" begin
+        # An autonomous jump (constructed without an event) and one triggered by an event.
+        @test isnothing(js[1].event)
+        @test !occursin("event", sprint(show, js[1]))
+        jump_press = Jump(1.0, :tr12, 1, 2, x1, x1 .+ 1, :press)
+        @test jump_press.event == :press
+        @test sprint(show, jump_press) == "Jump at t = 1.0 from the mode 1 to the mode 2: $(x1) → $(x1 .+ 1) (event :press)"
+
+        # No ignored events by default.
+        @test isempty(ignored_events(sol))
+        @test !occursin("ignored", sprint(show, sol))
+
+        ignored = [IgnoredEvent(0.5, :press, 1, sol(0.5)), IgnoredEvent(2.5, :reset, 2, sol(2.5))]
+        sol_events = HybridSolution(segs, [jump_press], Termination.FinalTime, ignored)
+        @test ignored_events(sol_events) == ignored
+        @test [e.time for e in ignored_events(sol_events)] == [0.5, 2.5]
+        @test occursin("2 ignored event(s)", sprint(show, sol_events))
+        @test sprint(show, ignored[1]) == "Event :press at t = 0.5 ignored in the mode 1 at the state $(sol(0.5))"
+        @test only(jumps(sol_events)).event == :press
+        @test_throws ArgumentError HybridSolution(segs, js, Termination.FinalTime, reverse(ignored))   # not sorted
+    end
 end
