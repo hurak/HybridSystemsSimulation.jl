@@ -2,7 +2,7 @@
 
 # Documented in the docstring of `HybridSolution` (section Plotting).
 @recipe function f(sol::HybridSolution; variable=:state, idxs=nothing, color_by=nothing, mode_labels=nothing,
-                   show_jumps=true, plotdensity=1000)
+                   show_jumps=true, show_events=true, plotdensity=1000)
     variable in (:state, :input) ||
         throw(ArgumentError("variable must be :state or :input, got $(repr(variable))."))
     # The values of the plotted variable in a segment for the states `xs` at the times `ts`.
@@ -72,7 +72,51 @@
             end
         end
     end
+
+    # The external events: each event name with its own marker shape; filled for the events that triggered a jump
+    # (at the state before the jump), hollow for the ignored ones. One series (one legend entry) per name and kind.
+    if show_events
+        effective = [(jump.time, jump.event, k) for (k, jump) in enumerate(sol.jumps) if !isnothing(jump.event)]
+        names = unique([[name for (_, name, _) in effective]; [e.event for e in sol.ignored_events]])
+        for (n, name) in enumerate(names), ignored in (false, true)
+            points = Tuple{Float64, Any}[]                # (time, value of the plotted variable)
+            if ignored
+                for e in sol.ignored_events
+                    isequal(e.event, name) || continue
+                    segment = segment_of(sol, e.time, e.mode)
+                    push!(points, (e.time, only(values(segment, [e.time], [e.state]))))
+                end
+            else
+                for (t, event, k) in effective
+                    isequal(event, name) || continue
+                    push!(points, (t, only(values(sol.segments[k], [t], [sol.jumps[k].state_before]))))
+                end
+            end
+            isempty(points) && continue
+            @series begin
+                seriestype := :scatter
+                label := ignored ? "$name (ignored)" : string(name)
+                markershape --> EVENT_MARKERS[mod1(n, length(EVENT_MARKERS))]
+                markercolor --> (ignored ? :white : :black)
+                markerstrokecolor --> (ignored ? :gray : :black)
+                if phase
+                    j1, j2 = components
+                    [v[j1] for (_, v) in points], [v[j2] for (_, v) in points]
+                else
+                    [t for (t, _) in points for _ in components], [v[i] for (_, v) in points for i in components]
+                end
+            end
+        end
+    end
 end
+
+# The marker shapes of the event names (in the order of their first occurrence).
+const EVENT_MARKERS = [:circle, :diamond, :utriangle, :rect, :star5, :dtriangle, :hexagon]
+
+# The segment in which an event at the time `t` was processed in the mode `q` (the last such one, if the mode was
+# visited several times at the same time instant).
+segment_of(sol::HybridSolution, t, q) =
+    sol.segments[findlast(seg -> seg.mode == q && seg.tspan[1] <= t <= seg.tspan[2], sol.segments)]
 
 # The times at which a segment is plotted: the time steps of the solver within the segment, complemented by equally
 # spaced times so that the whole execution (of the duration `duration`) has approximately `plotdensity` points.

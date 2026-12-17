@@ -101,4 +101,42 @@ attribute(s, key) = get(s.plotattributes, key, nothing)
         @test_throws ArgumentError series(sol_u; variable=:output)
         @test_throws ArgumentError series(sol; variable=:input)                  # simulated without an input
     end
+
+    @testset "Events" begin
+        # A button-controlled LED (off = 1, dim = 2, bright = 3; ẋ = 1): :press switches on (x⁺ = 0) and from dim to
+        # bright (x ≤ 2); :off switches off from dim (x ≥ 2) and from bright.
+        automaton = GraphAutomaton(3)
+        add_transition!(automaton, 1, 2, 1)
+        add_transition!(automaton, 2, 3, 2)
+        add_transition!(automaton, 2, 1, 3)
+        add_transition!(automaton, 3, 1, 4)
+        clock = ConstrainedAffineContinuousSystem(zeros(1, 1), [1.0], HalfSpace([-1.0], 0.0))
+        resets = [ConstrainedLinearMap(zeros(1, 1), Universe(1)), ConstrainedIdentityMap(1, HalfSpace([1.0], 2.0)),
+                  ConstrainedIdentityMap(1, HalfSpace([-1.0], -2.0)), ConstrainedIdentityMap(1, Universe(1))]
+        H_LED = HybridSystem(automaton, [clock, clock, clock], resets, fill(ControlledSwitching(), 4))
+        H_LED.ext[:events] = [:press, :press, :off, :off]
+        # :off at 1.5 ignored (x = 0.5 < 2), at 4.0 effective (x = 3); :press at 1.0 and 5.0 effective.
+        sol_e = simulate(H_LED, 1, [0.0], 6.0; events=[(1.0, :press), (1.5, :off), (4.0, :off), (5.0, :press)])
+        @test length(ignored_events(sol_e)) == 1
+
+        ss = series(sol_e)
+        markers = filter(s -> attribute(s, :seriestype) == :scatter, ss)
+        @test length(ss) == length(segments(sol_e)) + length(jumps(sol_e)) + 3
+        @test [attribute(s, :label) for s in markers] == ["press", "off", "off (ignored)"]
+        press, off, off_ignored = markers
+        @test press.args[1] == [1.0, 5.0] && press.args[2] ≈ [1.0, 4.0]            # at the states before the jumps
+        @test off.args[1] == [4.0] && off.args[2] ≈ [3.0]
+        @test off_ignored.args[1] == [1.5] && off_ignored.args[2] ≈ [0.5]
+        @test attribute(press, :markershape) == :circle
+        @test attribute(off, :markershape) == attribute(off_ignored, :markershape) == :diamond
+        @test attribute(off, :markercolor) == :black && attribute(off_ignored, :markercolor) == :white
+
+        # Phase portrait: the markers at the states.
+        markers_phase = filter(s -> attribute(s, :seriestype) == :scatter, series(sol_e; idxs=(1, 1)))
+        @test markers_phase[3].args[1] ≈ [0.5] && markers_phase[3].args[2] ≈ [0.5]
+
+        # Switched off; and no markers without events.
+        @test !any(s -> attribute(s, :seriestype) == :scatter, series(sol_e; show_events=false))
+        @test !any(s -> attribute(s, :seriestype) == :scatter, series(sol))
+    end
 end

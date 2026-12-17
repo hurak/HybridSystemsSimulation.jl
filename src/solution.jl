@@ -185,6 +185,9 @@ gray lines connecting the states before and after the jump. Further executions c
 - `mode_labels`: the names of the modes in the legend, `mode_labels[q]` for the mode `q` (e.g. a vector of strings for
   the modes `1, 2, …`, or a dictionary). By default `"mode q"`,
 - `show_jumps=true`: whether to plot the jumps,
+- `show_events=true`: whether to mark the external events (see [`simulate`](@ref)): each event name by its own marker
+  shape, filled (black) for the events that triggered a jump (at the state before the jump), hollow (gray) for the
+  ignored ones (see [`ignored_events`](@ref)),
 - `plotdensity=1000`: the (approximate) number of points used to plot the whole execution (in addition to the time
   steps of the solver), evaluated by the interpolation provided by the solver.
 
